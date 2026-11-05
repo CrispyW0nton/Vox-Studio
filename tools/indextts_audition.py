@@ -40,11 +40,20 @@ def settings(job):
                 max_text_tokens_per_segment=120)
 
 
+def installation_roots(recipe):
+    # Checkpoints may be archived behind a junction while code and the venv stay
+    # installed locally. Resolve the two roots independently, not via the weights.
+    logical_model = Path(recipe['modelPath']).absolute()
+    model = logical_model.resolve()
+    if logical_model.name != 'checkpoints' or model.name != 'checkpoints':
+        raise ValueError('Complete existing IndexTTS-2.5 checkpoints/installation required')
+    return logical_model.parent.resolve(), model
+
+
 def engine_files(recipe):
     if recipe.get('licenseAcknowledged') != LICENSE:
         raise ValueError('IndexTTS requires its bilibili-model-license acknowledgment')
-    model = Path(recipe['modelPath']).resolve()
-    engine = model.parent
+    engine, model = installation_roots(recipe)
     required = [engine / 'PROVENANCE.json', engine / 'pyproject.toml',
                 engine / 'uv.lock', engine / 'LICENSE',
                 engine / 'indextts/infer_v2_5.py', model / 'config.yaml',
@@ -90,8 +99,7 @@ def offline_environment(engine):
 
 
 def load(recipe, torch):
-    model_root = Path(recipe['modelPath']).resolve()
-    engine = model_root.parent
+    engine, model_root = installation_roots(recipe)
     offline_environment(engine)
     # The pinned upstream module uses a cwd-relative HF_HUB_CACHE on import.
     os.chdir(engine)

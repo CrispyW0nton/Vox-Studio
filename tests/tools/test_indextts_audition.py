@@ -2,10 +2,12 @@ import contextlib
 import io
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+import types
 from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[2] / 'tools'
@@ -60,6 +62,64 @@ class IndexAuditionTests(unittest.TestCase):
         (self.model / 'codec.pth').unlink()
         with self.assertRaisesRegex(ValueError, 'Complete existing'):
             audition.validate(self.recipe)
+
+    def archive_checkpoints(self):
+        archive = self.root / 'archive/index-tts/checkpoints'
+        archive.parent.mkdir(parents=True)
+        self.assertTrue(self.model.resolve().is_relative_to(self.root.resolve()))
+        self.assertTrue(archive.resolve().is_relative_to(self.root.resolve()))
+        self.model.rename(archive)
+        if os.name == 'nt':
+            import _winapi
+            _winapi.CreateJunction(str(archive), str(self.model))
+        else:
+            self.model.symlink_to(archive, target_is_directory=True)
+        self.assertEqual(self.model.resolve(), archive.resolve())
+        return archive
+
+    def test_archived_checkpoint_junction_preserves_source_and_model_preview_pins(self):
+        archive = self.archive_checkpoints()
+        engine, model = index.installation_roots(self.recipe)
+        self.assertEqual(engine, self.engine.resolve())
+        self.assertEqual(model, archive.resolve())
+        files = index.engine_files(self.recipe)
+        self.assertIn(engine / 'PROVENANCE.json', files)
+        self.assertIn(engine / 'indextts/infer_v2_5.py', files)
+        self.assertIn(model / 'gpt.pth', files)
+        self.assertNotIn(model.parent / 'PROVENANCE.json', files)
+        with mock.patch.object(audition.importlib.metadata, 'version', return_value='test'):
+            first = audition.preview(self.recipe)
+            (engine / 'indextts/infer_v2_5.py').write_text('changed source', encoding='utf-8')
+            second = audition.preview(self.recipe)
+        self.assertNotEqual(first['revision'], second['revision'])
+        (model / 'codec.pth').unlink()
+        with self.assertRaisesRegex(ValueError, 'Complete existing'):
+            index.engine_files(self.recipe)
+
+    def test_archived_checkpoint_load_imports_logical_engine_and_resolved_weights(self):
+        archive = self.archive_checkpoints()
+        constructor = mock.Mock(return_value=object())
+        package = types.ModuleType('indextts')
+        package.__path__ = []
+        module = types.ModuleType('indextts.infer_v2_5')
+        module.IndexTTS2 = constructor
+        torch = mock.Mock()
+        torch.cuda.mem_get_info.return_value = (24_000_000_000, 24_000_000_000)
+        prior_path = list(sys.path)
+        try:
+            with mock.patch.dict(sys.modules, {'indextts': package, 'indextts.infer_v2_5': module}), \
+                    mock.patch.object(index, 'offline_environment') as offline, \
+                    mock.patch.object(index.os, 'chdir') as chdir:
+                loaded = index.load(self.recipe, torch)
+            self.assertIs(loaded, constructor.return_value)
+            offline.assert_called_once_with(self.engine.resolve())
+            chdir.assert_called_once_with(self.engine.resolve())
+            self.assertEqual(sys.path[0], str(self.engine.resolve()))
+            self.assertEqual(constructor.call_args.kwargs['model_dir'], str(archive.resolve()))
+            self.assertEqual(constructor.call_args.kwargs['cfg_path'], str(archive.resolve() / 'config.yaml'))
+            torch.cuda.set_per_process_memory_fraction.assert_called_once_with(11_000_000_000/24_000_000_000, 0)
+        finally:
+            sys.path[:] = prior_path
 
     def test_pre_clamp_gain_validation_and_backend_isolation(self):
         job = self.recipe['jobs'][0]
