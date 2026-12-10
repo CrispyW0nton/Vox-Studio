@@ -1,6 +1,7 @@
 #include "app/Logging.h"
 #include "platform/win/SingleInstanceGuard.h"
 #include "ui/MainWindow.h"
+#include "ui/Theme.h"
 
 #include <QApplication>
 #include <QString>
@@ -23,7 +24,8 @@ int main(int argc, char* argv[]) {
     QApplication::setOrganizationName(kOrganizationName);
     QApplication::setApplicationName(kApplicationName);
     QApplication::setApplicationDisplayName(kDisplayName);
-    QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QApplication::setApplicationVersion(QStringLiteral("2.0.0"));
+    voxstudio::ui::theme::apply(application);
 
     const bool loggingReady = voxstudio::app::initializeLogging();
 
