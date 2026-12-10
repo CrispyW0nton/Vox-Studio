@@ -12,6 +12,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCryptographicHash>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
@@ -26,6 +27,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QProcess>
@@ -164,6 +166,12 @@ template <typename TWidget, typename... TArgs>
         label += QStringLiteral(" (default)");
     }
     return label;
+}
+
+[[nodiscard]] QString quickSlotsKey(const std::filesystem::path& projectRoot) {
+    const auto path = QString::fromStdWString(projectRoot.lexically_normal().wstring()).toLower();
+    return QStringLiteral("liveMic/slots/%1").arg(QString::fromLatin1(
+        QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex().left(16)));
 }
 
 [[nodiscard]] QString voiceBadgeText(QString name) {
@@ -537,11 +545,19 @@ LiveMicPanel::LiveMicPanel(QWidget* parent)
         button->setObjectName(
             QStringLiteral("LiveMicQuickVoiceSlot%1").arg(static_cast<int>(index + 1U)));
         button->setCheckable(true);
-        button->setProperty("voiceIndex", static_cast<int>(index));
+        button->setProperty("slotIndex", static_cast<int>(index));
+        button->setContextMenuPolicy(Qt::CustomContextMenu);
         button->setEnabled(false);
         m_quickVoiceButtons[index] = button;
     }
-    quickSlotsGroup->setLayout(quickSlotsLayout.release());
+    auto quickSlotsColumn = std::make_unique<QVBoxLayout>();
+    quickSlotsColumn->addLayout(quickSlotsLayout.release());
+    auto* quickSlotsHint = new QLabel(
+        QStringLiteral("Click an empty slot (+) to add a character. Right-click a slot to change or clear it."));
+    quickSlotsHint->setProperty("role", QStringLiteral("muted"));
+    quickSlotsHint->setWordWrap(true);
+    quickSlotsColumn->addWidget(quickSlotsHint);
+    quickSlotsGroup->setLayout(quickSlotsColumn.release());
     centerLayout->addWidget(quickSlotsGroup.release());
 
     auto advancedGroup = std::make_unique<QGroupBox>(QStringLiteral("Take Capture"));
@@ -738,8 +754,11 @@ LiveMicPanel::LiveMicPanel(QWidget* parent)
     connect(m_midSlider, &QSlider::valueChanged, this, &LiveMicPanel::updateVoiceFx);
     connect(m_trebleSlider, &QSlider::valueChanged, this, &LiveMicPanel::updateVoiceFx);
     connect(m_pitchSlider, &QSlider::valueChanged, this, &LiveMicPanel::updateVoiceFx);
-    for (auto* quickVoiceButton : m_quickVoiceButtons) {
+    for (std::size_t index = 0; index < m_quickVoiceButtons.size(); ++index) {
+        auto* quickVoiceButton = m_quickVoiceButtons[index];
         connect(quickVoiceButton, &QPushButton::clicked, this, &LiveMicPanel::selectQuickVoiceSlot);
+        connect(quickVoiceButton, &QPushButton::customContextMenuRequested, this,
+                [this, index](const QPoint&) { showQuickSlotMenu(index); });
     }
     connect(m_latencyButton, &QPushButton::clicked, this, &LiveMicPanel::testLatency);
     connect(m_cloudButton, &QPushButton::clicked, this, &LiveMicPanel::toggleCloudConversion);
@@ -937,15 +956,18 @@ void LiveMicPanel::refreshVoices() {
             voiceIndex,
             QStringLiteral("%1 character voice").arg(QString::fromStdString(voice.origin)),
             Qt::ToolTipRole);
-        if (voiceIndex < static_cast<int>(m_quickVoiceButtons.size())) {
-            auto* button = m_quickVoiceButtons[static_cast<std::size_t>(voiceIndex)];
-            button->setText(voiceBadgeText(name));
-            button->setToolTip(QStringLiteral("%1\n%2 character voice")
-                                   .arg(name, QString::fromStdString(voice.origin)));
-            button->setEnabled(true);
-        }
         ++voiceIndex;
     }
+    QStringList slotVoiceIds = QSettings().value(quickSlotsKey(m_project->rootPath())).toStringList();
+    if (slotVoiceIds.isEmpty()) {  // nothing chosen yet: the first voices in the preferred order
+        for (const auto& voice : voiceRecords) {
+            if (slotVoiceIds.size() == static_cast<qsizetype>(m_quickVoiceButtons.size())) {
+                break;
+            }
+            slotVoiceIds.append(QString::fromStdString(voice.id));
+        }
+    }
+    applyQuickSlots(slotVoiceIds);
     if (voiceRecords.empty()) {
         setStatusText(QStringLiteral("Sync or clone a voice before a character performance."));
     }
@@ -1169,13 +1191,90 @@ void LiveMicPanel::selectQuickVoiceSlot() {
         return;
     }
 
-    const auto voiceIndex = button->property("voiceIndex").toInt();
-    if (voiceIndex < 0 || voiceIndex >= m_voiceCombo->count()) {
+    const auto voiceId = button->property("voiceId").toString();
+    if (voiceId.isEmpty()) {
+        showQuickSlotMenu(static_cast<std::size_t>(button->property("slotIndex").toInt()));
+        return;
+    }
+    const auto voiceIndex = m_voiceCombo->findData(voiceId);
+    if (voiceIndex < 0) {
+        updateVoiceHud();
         return;
     }
 
     m_voiceCombo->setCurrentIndex(voiceIndex);
     m_modeCombo->setCurrentText(QStringLiteral("Performance Mirror"));
+    updateVoiceHud();
+}
+
+void LiveMicPanel::applyQuickSlots(QStringList voiceIds) {
+    const bool hasVoices = m_voiceCombo != nullptr && m_voiceCombo->count() > 0;
+    for (std::size_t index = 0; index < m_quickVoiceButtons.size(); ++index) {
+        auto* button = m_quickVoiceButtons[index];
+        const auto voiceId = static_cast<qsizetype>(index) < voiceIds.size()
+                                 ? voiceIds.at(static_cast<qsizetype>(index))
+                                 : QString{};
+        const auto comboIndex = (hasVoices && !voiceId.isEmpty()) ? m_voiceCombo->findData(voiceId) : -1;
+        if (comboIndex >= 0) {
+            const auto name = m_voiceCombo->itemText(comboIndex);
+            button->setProperty("voiceId", voiceId);
+            button->setText(voiceBadgeText(name));
+            button->setToolTip(QStringLiteral("Slot %1: %2\nRight-click to change or clear this slot.")
+                                   .arg(static_cast<int>(index + 1U))
+                                   .arg(name));
+        } else {
+            button->setProperty("voiceId", QString{});
+            button->setText(QStringLiteral("+"));
+            button->setToolTip(QStringLiteral("Empty slot %1: click to add a character.")
+                                   .arg(static_cast<int>(index + 1U)));
+        }
+        button->setEnabled(hasVoices);
+    }
+}
+
+void LiveMicPanel::showQuickSlotMenu(const std::size_t slot) {
+    if (slot >= m_quickVoiceButtons.size() || m_voiceCombo == nullptr || m_voiceCombo->count() == 0) {
+        updateVoiceHud();
+        return;
+    }
+    auto* button = m_quickVoiceButtons[slot];
+    const auto current = button->property("voiceId").toString();
+    QMenu menu(this);
+    menu.addSection(QStringLiteral("Character for slot %1").arg(static_cast<int>(slot + 1U)));
+    for (int index = 0; index < m_voiceCombo->count(); ++index) {
+        auto* action = menu.addAction(m_voiceCombo->itemText(index));
+        action->setData(m_voiceCombo->itemData(index));
+        action->setCheckable(true);
+        action->setChecked(m_voiceCombo->itemData(index).toString() == current);
+    }
+    QAction* clearAction = nullptr;
+    if (!current.isEmpty()) {
+        menu.addSeparator();
+        clearAction = menu.addAction(QStringLiteral("Clear slot"));
+    }
+    const auto* chosen = menu.exec(button->mapToGlobal(QPoint{0, button->height()}));
+    if (chosen == nullptr) {
+        updateVoiceHud();
+        return;
+    }
+    assignQuickSlot(slot, chosen == clearAction ? QString{} : chosen->data().toString());
+}
+
+void LiveMicPanel::assignQuickSlot(const std::size_t slot, const QString& voiceId) {
+    QStringList voiceIds;
+    for (auto* button : m_quickVoiceButtons) {
+        voiceIds.append(button->property("voiceId").toString());
+    }
+    voiceIds[static_cast<qsizetype>(slot)] = voiceId;
+    if (m_project.has_value()) {
+        QSettings().setValue(quickSlotsKey(m_project->rootPath()), voiceIds);
+    }
+    applyQuickSlots(voiceIds);
+    const auto voiceIndex = voiceId.isEmpty() ? -1 : m_voiceCombo->findData(voiceId);
+    if (voiceIndex >= 0) {  // a newly placed character is ready to perform
+        m_voiceCombo->setCurrentIndex(voiceIndex);
+        m_modeCombo->setCurrentText(QStringLiteral("Performance Mirror"));
+    }
     updateVoiceHud();
 }
 
@@ -1345,8 +1444,9 @@ void LiveMicPanel::updateVoiceHud() {
             continue;
         }
         const QSignalBlocker blocker{button};
-        button->setChecked(m_voiceCombo != nullptr &&
-                           m_voiceCombo->currentIndex() == static_cast<int>(index));
+        const auto slotVoiceId = button->property("voiceId").toString();
+        button->setChecked(m_voiceCombo != nullptr && !slotVoiceId.isEmpty() &&
+                           m_voiceCombo->currentData().toString() == slotVoiceId);
     }
     updateTransportState();
 }

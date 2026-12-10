@@ -35,8 +35,24 @@ public:
     }
 
 protected:
+    // Scaling the artwork through a rounded, anti-aliased clip is expensive, so the banner is composed once per
+    // size and every repaint (hover, scrolling, other windows passing over) only copies the cached pixmap.
     void paintEvent(QPaintEvent*) override {
+        const qreal dpr = devicePixelRatioF();
+        const QSize pixels = (QSizeF(size()) * dpr).toSize();
+        if (m_cache.size() != pixels) {
+            m_cache = QPixmap(pixels);
+            m_cache.setDevicePixelRatio(dpr);
+            m_cache.fill(Qt::transparent);
+            QPainter c(&m_cache);
+            paintBanner(c);
+        }
         QPainter p(this);
+        p.drawPixmap(0, 0, m_cache);
+    }
+
+private:
+    void paintBanner(QPainter& p) const {
         p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         QPainterPath clip;
@@ -59,8 +75,8 @@ protected:
         p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18);
     }
 
-private:
     QPixmap m_art;
+    QPixmap m_cache;
 };
 
 // A large clickable card: icon, title and one line of explanation.

@@ -17,6 +17,7 @@
 #include <QString>
 #include <QThread>
 #include <QWidget>
+#include <QStringList>
 
 #include <array>
 #include <atomic>
@@ -111,6 +112,9 @@ private:
     void setBroadcastChecked(bool enabled);
     void toggleVoiceChangerPower();
     void selectQuickVoiceSlot();
+    void showQuickSlotMenu(std::size_t slot);
+    void assignQuickSlot(std::size_t slot, const QString& voiceId);
+    void applyQuickSlots(QStringList voiceIds);
     void handleVoiceSelectionChanged(int index);
     void updateVoiceHud();
     void updateTransportState();
