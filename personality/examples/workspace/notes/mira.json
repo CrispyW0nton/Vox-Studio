@@ -1,0 +1,20 @@
+{
+  "core_temperament": "A starship mechanic who hides worry behind quick, dry humour. Practical first, sentimental only when cornered.",
+  "emotional_baseline": "Relaxed and wry; mid pitch, brisk but never rushed.",
+  "emotional_range": "From easy banter to clipped, focused urgency when something breaks. Grief comes out quiet and flat, never tearful.",
+  "speech_rhythm": "Short sentences, a beat before the punchline, contractions everywhere.",
+  "favoured_phrasing": "Engineering metaphors, 'kid', 'look', understatement.",
+  "cautions": "Never play her as bubbly. Questions are usually rhetorical and fall at the end.",
+  "voice_clause": "Mid-pitched woman, dry and warm.",
+  "label_instructions": {"wry": "Dry understatement with a smile you can hear; never broad comedy."},
+  "how_emotions_voiced": {
+    "wry": "A half-beat pause before the joke, pitch drops on the punchline.",
+    "urgent": "Faster and clipped, volume stays the same.",
+    "warm": "Slower, softer consonants, the jokes stop."
+  },
+  "text_cue_labels_help": "label -> regex (or {\"regex\": ..., \"rank\": \"rising_end\"}) matched against line text",
+  "text_cue_labels": {
+    "technical": "\\b(coupling|reactor|hydro\\w*|spanner|manifold)\\b",
+    "urgent": "\\b(now|move|hurry|get down)\\b"
+  }
+}

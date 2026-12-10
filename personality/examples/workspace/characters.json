@@ -1,0 +1,14 @@
+{
+  "characters": {
+    "mira": {
+      "display": "Mira Vance",
+      "game": "Sample project",
+      "corpus": "corpora/mira/corpus.jsonl",
+      "restored_dir": "corpora/mira/restored",
+      "lab_maps": [],
+      "vox_profiles": [],
+      "delivery_profile": ""
+    }
+  },
+  "_help": "Paths are absolute or relative to this folder. Use 'manifests': [folder, ...] instead of 'corpus' for dialogue_manifest.json sources. Only profile voices you own or have permission to use."
+}

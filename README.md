@@ -1,50 +1,98 @@
-# Vox Studio
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="Vox Studio" width="100%">
+</p>
 
-Native Windows AI voice acting studio for indie game developers.
+<h1 align="center">Vox Studio</h1>
 
-Vox Studio is a C++20/Qt desktop app for producing game dialogue: project
-management, script import, voice library tools, ElevenLabs integration,
-VoxCPM2 character performance rendering, take management, dialogue sequencing,
-Performance Mirror live voice conversion, and imported RVC voice conversion.
-The native Voice Lab brings local engines, character labs, emotion controls,
-render previews and recovery tools into one workspace.
+<p align="center"><b>Every character, in their own voice.</b><br>
+A Windows studio for game dialogue: clone voices, measure how each character really talks, and direct new
+lines with personality-aware delivery, rendered locally on your own GPU.</p>
 
-Start with [Voice Lab](docs/DESKTOP_VOICE_LAB.md),
-[emotion and narration auditions](docs/NARRATION_AUDITIONS.md), or
-[recovery on another machine](docs/RECOVERY.md).
+## What Vox Studio does
 
-> Current status: early test build. The app can be built and launched locally,
-> the unit/Qt test suite is active, Performance Mirror prefers locally trained
-> character RVC checkpoints with Seed-VC as a reference fallback, and HQ
-> phrase/monologue rendering runs locally through VoxCPM2.
-> A self-contained signed installer, auto-updater, and release packaging are
-> still future work.
+| | |
+|---|---|
+| **Characters and personality** | The personality engine measures a character's original lines (pace, pitch, pauses, dynamics, intensity, emotion) and builds a profile with one *delivery recipe* per emotion: which native delivery to ask for, the instruction to give the model and which original clips to condition on. The Characters page shows all of it and sends a recipe to Text to Speech in one click. |
+| **Directed text to speech** | VoxCPM2 renders lines locally with twelve native deliveries (natural, calm, measured, reflective, warm, wry, guarded, wounded, resolute, urgent, questioning, sarcastic), stage directions such as `*sighs*` performed from the character's own vocal-action clips, story-direction previews and a pinned pronunciation lexicon. ElevenLabs is available as a cloud option. |
+| **Sentence-level layering** | Long multi-sentence takes flatten questions and drift "far away". Vox splits a line into sentences, gives each the delivery that fits it (questions rise), splices real laughs and grunts instead of spelling them, and lays the takes back together with natural gaps. |
+| **Take picking** | Takes are word-checked first, held to a naturalness floor, rejected when they drift, then ranked by closeness to the character's *average* delivery (rushed and flat takes cost more). You still make the final call by ear. |
+| **Voice cloning and training** | Clone from a few seconds of reference, train character LoRA adapters for VoxCPM2 and RVC voices, and audition VoxCPM2, Chatterbox, Qwen3-TTS, IndexTTS and GPT-SoVITS side by side in Voice Lab. |
+| **Live performance** | Live Mic converts your voice in real time (local RVC or Seed-VC Performance Mirror, or ElevenLabs speech-to-speech), following your timing, pauses and pitch. |
+| **Game dialogue workflow** | Projects, script import (Fountain, Ren'Py, Yarn, CSV, plain text), character assignment, takes with stars and MP3 export, and a dialogue timeline. |
+| **Automation** | A local MCP server lets Claude, Codex or any MCP client preview and render takes offline, with receipts and rollback. |
 
-## What It Does
+## Quick start
 
-- Consolidates character labs, checkpoints, listening packs and local engines in
-  the native **Voice Lab** workspace, including the KJA Atris/Atton/Bao-Dur
-  selections and VoxCPM2, GPT-SoVITS, IndexTTS, Qwen and Chatterbox audition
-  workflows. See [desktop workflow and qualification](docs/DESKTOP_VOICE_LAB.md).
-- Supports IndexTTS-2.5 emotion vectors per phrase, Chatterbox expression
-  controls and Qwen narration options through preview-bound audition recipes.
-  See [audition controls and engine requirements](docs/NARRATION_AUDITIONS.md).
-- Preserves 63 character-laboratory Python source files with a SHA256 manifest,
-  upstream engine revisions and [recovery instructions](docs/RECOVERY.md).
-- Includes narration chunk assembly and timing review tools alongside the
-  character corpus, training, rendering and evaluation tools.
-- Stores game voice projects locally with SQLite-backed `.vox` project data.
-- Saves ElevenLabs API keys with Windows DPAPI, not plaintext config files.
-- Imports scripts from plain text, CSV, Fountain, Ren'Py, and Yarn-style JSON.
-- Manages voices, character assignments, takes, and dialogue timelines.
-- Uses local VoxCPM2 character adapters to keep a selected voice stable while
-  applying mic-derived timing, emphasis, and emotional controls.
-- Provides waveform-level Performance Mirror monitoring that follows the
-  performer's live timing, pauses, energy, and pitch movement while using a
-  character-trained local identity model when one is installed.
-- Provides local emotional TTS, HQ phrase and monologue VoxCPM2 capture,
-  live microphone, and imported RVC UI paths.
-- Includes native ONNX RVC plumbing for future in-process inference validation.
+1. **Build** (Windows 10/11, Visual Studio 2022, CMake 3.27+, vcpkg):
+
+   ```powershell
+   git clone https://github.com/CrispyW0nton/Vox-Studio.git
+   cd Vox-Studio
+   cmake --preset windows-msvc-release
+   cmake --build --preset windows-msvc-release
+   & 'C:\_b\voxstudio\r\Release\VoxStudio.exe'
+   ```
+
+   Full requirements and the test setup are under [Requirements](#requirements) below.
+
+2. **Get the models** from the [`models-v1` release](https://github.com/CrispyW0nton/Vox-Studio/releases/tag/models-v1). The script downloads, joins and verifies them and puts each one where its engine looks:
+
+   ```powershell
+   ./tools/fetch_models.ps1 -List                  # what is available
+   ./tools/fetch_models.ps1 -Models voxcpm2,faster-whisper-base-en
+   ./tools/fetch_models.ps1                        # everything (about 20 GB)
+   ```
+
+3. **Install the VoxCPM2 runtime** once: `./tools/install_voxcpm_runtime.ps1` (an isolated Python 3.12 + CUDA environment under `%LOCALAPPDATA%\VoxStudio\engines\voxcpm2`).
+
+4. **Profile a character** (optional) with the [personality engine](personality/README.md), then open **Characters** in the app.
+
+## Models
+
+Third-party pretrained models are redistributed unchanged under their own licences in the
+[`models-v1` release](https://github.com/CrispyW0nton/Vox-Studio/releases/tag/models-v1).
+Hashes, revisions and the file list are in [`models/manifest.json`](models/manifest.json), and licence texts are in [`models/licenses`](models/licenses).
+
+| Model | Used for | Licence | In the release |
+|---|---|---|---|
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | Main TTS and cloning engine | Apache-2.0 | yes |
+| [faster-whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en) | Live phrase transcription | MIT | yes |
+| [faster-whisper large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | Reference transcripts, word checks | MIT | yes |
+| [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) | Expressive audition engine | MIT | yes |
+| [Dia 1.6B](https://huggingface.co/nari-labs/Dia-1.6B-0626) | Vocal actions (laughs, sighs) | Apache-2.0 | yes |
+| [Qwen3-TTS 1.7B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | Audition engine | Apache-2.0 | yes |
+| [RVC HuBERT, RMVPE, pretrained v2](https://huggingface.co/lj1995/VoiceConversionWebUI) | Live conversion, RVC training | MIT | yes |
+| [IndexTTS-2.5](https://huggingface.co/IndexTeam/IndexTTS-2.5) | Narration auditions (optional) | bilibili model licence | no, licence forbids redistribution |
+| [emotion2vec+ base](https://huggingface.co/emotion2vec/emotion2vec_plus_base) | Personality emotion pass (optional) | FunASR model licence | no, install from upstream |
+| [UTMOSv2](https://huggingface.co/sarulab-speech/UTMOSv2) | Naturalness score in the take picker | MIT | no, the `utmosv2` package downloads it |
+| [WavLM base plus SV](https://huggingface.co/microsoft/wavlm-base-plus-sv) | Speaker similarity | none stated | no |
+| [Seed-VC](https://github.com/Plachtaa/seed-vc) | Performance Mirror | GPL-3.0 | no, `setup_performance_mirror.ps1` installs it |
+
+Voices you clone or train belong to you and the people you recorded. They are never part of this repository or
+its releases. Only clone voices you own or have permission to use.
+
+## Personality engine
+
+`personality/vox_personality` turns a character's original lines into a voice personality profile:
+
+```powershell
+cd personality
+python -m vox_personality all mira          # clip list -> Vox delivery pass -> profile
+python -m vox_personality suggest mira "You touched the manifold, didn't you?"
+python -m vox_personality plan mira examples/lines.example.json
+python -m vox_personality pick scores.json
+```
+
+See [personality/README.md](personality/README.md) for the workspace layout, the measurements and the
+picking rules. A fictional sample character ships with the app; choose **Characters → Sample character**.
+
+## MCP server
+
+[`integrations/mcp`](integrations/mcp/README.md) exposes twelve tools (`vox_health`, `vox_profiles`,
+`vox_take_preview`, `vox_take_render`, `vox_rollback_apply`, ...) over stdio. Every render is previewed first, hash-pinned
+and recoverable; there is no network service and no GUI control.
+
+## Reference
 
 ## Requirements
 
@@ -63,7 +111,7 @@ CI uses the `windows-2022` runner to match the Visual Studio 2022 presets.
 `windows-latest` can select a newer Visual Studio generation that those presets
 cannot use. A compiler preflight runs before dependency installation.
 
-## Quick Start
+### Build and test from source
 
 Clone the repo and set up vcpkg:
 
@@ -420,24 +468,27 @@ More detail is in [docs/RVC_NATIVE.md](docs/RVC_NATIVE.md).
 ```text
 cmake/                 CMake helpers for Qt, warnings, and packaging
 docs/                  Voice Lab, audition, recovery, architecture and RVC docs
-installer/             Inno Setup snippets and future installer work
-resources/             icons, models, QML, translations placeholders
+installer/             Inno Setup snippets
+integrations/mcp/      local MCP server for Claude, Codex and other MCP clients
+models/                model release manifest and licence texts
+personality/           personality engine (profiles, recipes, layering, take picking)
+resources/             generated artwork (prompts in resources/art/PROMPTS.md) and the Windows icon
 src/app/               app entry point and logging
 src/audio/             miniaudio, files, preview, capture, buffers, resampling
 src/core/              domain models and rendering/take logic
 src/db/                SQLite repositories and migrations
 src/io/scripts/        script importers
 src/net/elevenlabs/    ElevenLabs REST/TTS/STS/voices clients
-src/platform/win/      Windows app paths and single-instance guard
 src/performance_mirror/ local Seed-VC sidecar process management
+src/platform/win/      Windows app paths and single-instance guard
 src/rvc/               sidecar, model registry, native ONNX RVC plumbing
 src/secrets/           DPAPI secret storage
-src/ui/                Qt widgets and dialogs
+src/ui/                Qt widgets, theme, Home and Characters pages
 src/voxcpm/            VoxCPM2 service process and HTTP client
 tests/                 Catch2, Qt, fixture, and tool tests
-third_party/           vendored headers/metadata only, not heavyweight payloads
-tools/                 Voice Lab, audition, narration, corpus and RVC tools
-tools/character_lab/   63 manifest-verified character-laboratory recovery sources
+third_party/           sidecar sources and metadata, no heavyweight payloads
+tools/                 Voice Lab, audition, narration, corpus, RVC and model tools
+tools/character_lab/   manifest-verified character-laboratory sources
 ```
 
 ## Useful Commands
@@ -488,7 +539,7 @@ model learns his conversational recording rather than the in-game radio effect.
   contracts, and Qt panels.
 - Keep LGPL dependencies dynamically linked.
 - Large runtime payloads belong in installer/runtime delivery, not git.
-- See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the pass-based
+- See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for the pass-based
   roadmap.
 
 ## License

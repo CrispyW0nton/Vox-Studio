@@ -51,3 +51,10 @@ Desktop.ini
 /tools/character_lab/characters/*.json
 !/tools/character_lab/characters/*.example.json
 /tools/character_lab/**/corpus.jsonl
+
+# MCP server installs and per-machine qualification output
+integrations/mcp/node_modules/
+integrations/mcp/runtime-lock.json
+integrations/mcp/catalog.json
+# Model release staging
+models/downloads/

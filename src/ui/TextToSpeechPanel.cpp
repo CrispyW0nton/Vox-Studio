@@ -128,26 +128,13 @@ TextToSpeechPanel::TextToSpeechPanel(QWidget* parent)
     : QWidget(parent), m_generationWatcher(std::make_unique<QFutureWatcher<TextSynthesisResult>>()),
       m_analysisWatcher(std::make_unique<QFutureWatcher<StoryDirectionResult>>()) {
     setObjectName(QStringLiteral("TextToSpeechPanel"));
+    // Colours come from the application theme (ui/Theme.cpp); only panel-specific geometry lives here.
     setStyleSheet(QStringLiteral(
-        "#TextToSpeechPanel { background: #111517; color: #f4f7fb; }"
-        "#TextToSpeechTitle { font-size: 22px; font-weight: 700; }"
-        "#TextToSpeechEditor { background: #181d20; border: 1px solid #4a535a;"
-        " border-radius: 6px; padding: 10px; color: #f4f7fb; }"
-        "QPushButton[deliveryTag=\"true\"] { min-height: 30px; padding: 3px 10px;"
-        " border: 1px solid #4a535a; border-radius: 6px; background: #20262a; }"
-        "QPushButton[deliveryTag=\"true\"]:checked { color: #111517;"
-        " background: #f0b35c; border-color: #f7cf91; font-weight: 700; }"
-        "QPushButton[performanceMode=\"true\"] { min-height: 34px; padding: 3px 12px;"
-        " border: 1px solid #4a535a; background: #20262a; }"
-        "QPushButton[performanceMode=\"true\"]:checked { color: #071211;"
-        " background: #10cfc0; border-color: #5de7dc; font-weight: 700; }"
-        "#TextToSpeechDirectionPreview { background: #151a1d;"
-        " border: 1px solid #3d484e; border-radius: 6px; padding: 8px;"
-        " color: #d6dde2; }"
-        "#TextToSpeechGenerateButton { min-height: 38px; background: #10cfc0;"
-        " color: #071211; border: 0; border-radius: 6px; font-weight: 700; }"
-        "#TextToSpeechGenerateButton:disabled { background: #46504f; color: #9aa4a3; }"
-        "#TextToSpeechStatus { color: #b7c0c7; }"));
+        "#TextToSpeechEditor { padding: 12px; font-size: 11pt; }"
+        "#TextToSpeechDirectionPreview { padding: 8px; color: #b8c2d8; }"
+        "#TextToSpeechStatus { color: #9aa6bf; }"
+        "#TextToSpeechDirectionBanner { background: #1a1640; border: 1px solid #4c3aa8; border-radius: 10px;"
+        " padding: 8px 12px; color: #e8ecf5; }"));
 
     auto rootLayout = std::make_unique<QVBoxLayout>();
     rootLayout->setContentsMargins(18, 16, 18, 16);
@@ -243,6 +230,12 @@ TextToSpeechPanel::TextToSpeechPanel(QWidget* parent)
     }
     m_deliveryGroup->button(0)->setChecked(true);
     editorLayout->addLayout(deliveryGrid.release());
+
+    m_directionBanner = addOwnedWidget<QLabel>(*editorLayout);
+    m_directionBanner->setObjectName(QStringLiteral("TextToSpeechDirectionBanner"));
+    m_directionBanner->setWordWrap(true);
+    m_directionBanner->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_directionBanner->hide();
 
     auto directionHeader = std::make_unique<QHBoxLayout>();
     m_directionLabel = addOwnedWidget<QLabel>(*directionHeader, QStringLiteral("Story direction"));
@@ -691,6 +684,21 @@ std::string TextToSpeechPanel::selectedMode() const {
     const auto* checked = m_modeGroup == nullptr ? nullptr : m_modeGroup->checkedButton();
     return checked == nullptr ? std::string{"standard"}
                               : checked->property("mode").toString().toStdString();
+}
+
+void TextToSpeechPanel::applyDirection(const QString& character, const QString& delivery,
+                                       const QString& instruction) {
+    for (auto* button : m_deliveryGroup->buttons()) {
+        if (button->property("delivery").toString() == delivery) {
+            button->setChecked(true);
+            break;
+        }
+    }
+    m_directionBanner->setText(
+        QStringLiteral("<b>%1</b> recipe · %2<br><span style=\"color:#9aa6bf\">%3</span>")
+            .arg(character.toHtmlEscaped(), delivery.toHtmlEscaped(), instruction.toHtmlEscaped()));
+    m_directionBanner->show();
+    setStatus(QStringLiteral("Delivery set from %1's personality profile.").arg(character));
 }
 
 } // namespace voxstudio::ui

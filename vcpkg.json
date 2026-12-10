@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "voxstudio",
-  "version-semver": "0.1.0",
-  "description": "Native Windows AI voice acting studio for indie game developers.",
+  "version-semver": "2.0.0",
+  "description": "Character voice studio for game developers: voice cloning, personality-aware delivery, local TTS and live voice conversion.",
   "dependencies": [
     {
       "name": "qtbase",

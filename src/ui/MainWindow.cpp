@@ -2,7 +2,10 @@
 #include "ui/VoiceLabPanel.h"
 #include <QCloseEvent>
 
+#include "ui/CharacterPanel.h"
+#include "ui/HomePanel.h"
 #include "ui/NewProjectWizard.h"
+#include "ui/Theme.h"
 #include "ui/LiveMicPanel.h"
 #include "ui/ProjectHud.h"
 #include "ui/ScriptViewerPanel.h"
@@ -13,14 +16,19 @@
 
 #include <QAction>
 #include <QDockWidget>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QListWidget>
+#include <QStackedWidget>
+#include <QVBoxLayout>
 #include <QFileDialog>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QString>
 #include <QStatusBar>
-#include <QTabWidget>
 #include <QTimer>
 
 #include <memory>
@@ -36,8 +44,8 @@ MainWindow::MainWindow(QWidget* parent)
     createProjectHud();
     updateWindowTitle();
     QTimer::singleShot(0, this, &MainWindow::promptForApiKeyIfMissing);
-    resize(1280, 800);
-    setMinimumSize(960, 640);
+    resize(1440, 900);
+    setMinimumSize(1080, 700);
 }
 
 MainWindow::~MainWindow() = default;
@@ -62,6 +70,8 @@ void MainWindow::createMenus() {
 
     QAction* exitAction = fileMenu->addAction(QStringLiteral("E&xit"));
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
+
+    m_viewMenu = menuBar()->addMenu(QStringLiteral("&View"));
 }
 
 void MainWindow::createProjectHud() {
@@ -79,51 +89,128 @@ void MainWindow::createProjectHud() {
             &MainWindow::openRecentProject);
 
     dock->setWidget(hud.release());
-    addDockWidget(Qt::LeftDockWidgetArea, dock.get());
+    addDockWidget(Qt::RightDockWidgetArea, dock.get());
+    m_viewMenu->addAction(dock->toggleViewAction());
+    dock->hide();
     dock.release();
 }
 
 void MainWindow::createWorkspace() {
-    auto tabs = std::make_unique<QTabWidget>(this);
-    m_workspaceTabs = tabs.get();
-    tabs->setTabPosition(QTabWidget::West);
-    tabs->setDocumentMode(true);
+    auto* shell = new QWidget(this);
+    auto* shellLayout = new QHBoxLayout(shell);
+    shellLayout->setContentsMargins(0, 0, 0, 0);
+    shellLayout->setSpacing(0);
 
-    auto label = std::make_unique<QLabel>(QStringLiteral("No project open"), this);
-    label->setAlignment(Qt::AlignCenter);
-    m_workspaceLabel = label.get();
-    tabs->addTab(label.release(), QStringLiteral("Project"));
+    // Navigation rail: brand, one entry per page, settings at the bottom.
+    auto* rail = new QFrame(shell);
+    rail->setObjectName(QStringLiteral("NavRail"));
+    rail->setFixedWidth(232);
+    auto* railLayout = new QVBoxLayout(rail);
+    railLayout->setContentsMargins(0, 18, 0, 14);
+    railLayout->setSpacing(10);
+    auto* brand = new QHBoxLayout();
+    brand->setContentsMargins(20, 0, 16, 8);
+    brand->setSpacing(10);
+    auto* logo = new QLabel(rail);
+    logo->setPixmap(theme::art(QStringLiteral("app_icon"))
+                        .scaled(40, 40, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    brand->addWidget(logo);
+    auto* brandText = new QVBoxLayout();
+    brandText->setSpacing(0);
+    auto* name = new QLabel(QStringLiteral("Vox Studio"), rail);
+    name->setObjectName(QStringLiteral("NavBrand"));
+    auto* tagline = new QLabel(QStringLiteral("Character voice studio"), rail);
+    tagline->setObjectName(QStringLiteral("NavTagline"));
+    brandText->addWidget(name);
+    brandText->addWidget(tagline);
+    brand->addLayout(brandText, 1);
+    railLayout->addLayout(brand);
 
-    auto voiceLibrary = std::make_unique<VoiceLibraryPanel>(tabs.get());
-    m_voiceLibraryPanel = voiceLibrary.get();
+    m_nav = new QListWidget(rail);
+    m_nav->setObjectName(QStringLiteral("NavList"));
+    m_nav->setIconSize(QSize(20, 20));
+    m_nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_nav->setCursor(Qt::PointingHandCursor);
+    railLayout->addWidget(m_nav, 1);
+
+    auto* settings = new QPushButton(theme::icon(theme::Glyph::Settings), QStringLiteral("Settings"), rail);
+    settings->setProperty("variant", QStringLiteral("ghost"));
+    settings->setStyleSheet(QStringLiteral("text-align: left; padding: 10px 22px;"));
+    connect(settings, &QPushButton::clicked, this, &MainWindow::showSettings);
+    railLayout->addWidget(settings);
+    shellLayout->addWidget(rail);
+
+    auto* host = new QFrame(shell);
+    host->setObjectName(QStringLiteral("PageHost"));
+    auto* hostLayout = new QVBoxLayout(host);
+    hostLayout->setContentsMargins(0, 0, 0, 0);
+    m_pages = new QStackedWidget(host);
+    hostLayout->addWidget(m_pages);
+    shellLayout->addWidget(host, 1);
+
+    m_homePanel = new HomePanel(m_pages);
+    m_homePanel->setRecentProjectsModel(m_recentProjectsModel.get());
+    connect(m_homePanel, &HomePanel::newProjectRequested, this, &MainWindow::createProject);
+    connect(m_homePanel, &HomePanel::openProjectRequested, this, &MainWindow::openProject);
+    connect(m_homePanel, &HomePanel::recentProjectActivated, this, &MainWindow::openRecentProject);
+    connect(m_homePanel, &HomePanel::pageRequested, this, &MainWindow::showPage);
+    addPage(QStringLiteral("home"), QStringLiteral("Home"), static_cast<int>(theme::Glyph::Home), m_homePanel);
+
+    m_characterPanel = new CharacterPanel(m_pages);
+    addPage(QStringLiteral("characters"), QStringLiteral("Characters"), static_cast<int>(theme::Glyph::Characters),
+            m_characterPanel);
+
+    m_voiceLibraryPanel = new VoiceLibraryPanel(m_pages);
     connect(m_voiceLibraryPanel, &VoiceLibraryPanel::voiceCacheChanged, this,
             &MainWindow::refreshCurrentProjectFromDisk);
-    tabs->addTab(voiceLibrary.release(), QStringLiteral("Voices"));
+    addPage(QStringLiteral("voices"), QStringLiteral("Voices"), static_cast<int>(theme::Glyph::Voices),
+            m_voiceLibraryPanel);
 
-    auto scriptViewer = std::make_unique<ScriptViewerPanel>(tabs.get());
-    m_scriptViewerPanel = scriptViewer.get();
+    m_scriptViewerPanel = new ScriptViewerPanel(m_pages);
     connect(m_scriptViewerPanel, &ScriptViewerPanel::scriptImported, this,
             &MainWindow::refreshCurrentProjectFromDisk);
-    tabs->addTab(scriptViewer.release(), QStringLiteral("Scripts"));
+    addPage(QStringLiteral("scripts"), QStringLiteral("Scripts"), static_cast<int>(theme::Glyph::Script),
+            m_scriptViewerPanel);
 
-    auto textToSpeech = std::make_unique<TextToSpeechPanel>(tabs.get());
-    m_textToSpeechPanel = textToSpeech.get();
-    tabs->addTab(textToSpeech.release(), QStringLiteral("Text to Speech"));
+    m_textToSpeechPanel = new TextToSpeechPanel(m_pages);
+    addPage(QStringLiteral("tts"), QStringLiteral("Text to Speech"), static_cast<int>(theme::Glyph::Speech),
+            m_textToSpeechPanel);
+    connect(m_characterPanel, &CharacterPanel::useRecipeRequested, this,
+            [this](const QString& character, const QString& delivery, const QString& instruction) {
+                m_textToSpeechPanel->applyDirection(character, delivery, instruction);
+                showPage(QStringLiteral("tts"));
+            });
 
-    m_voiceLabPanel = new VoiceLabPanel(tabs.get());
-    tabs->addTab(m_voiceLabPanel, QStringLiteral("Voice Lab"));
+    m_voiceLabPanel = new VoiceLabPanel(m_pages);
+    addPage(QStringLiteral("lab"), QStringLiteral("Voice Lab"), static_cast<int>(theme::Glyph::Lab),
+            m_voiceLabPanel);
 
-    auto timeline = std::make_unique<TimelinePanel>(tabs.get());
-    m_timelinePanel = timeline.get();
-    connect(m_timelinePanel, &TimelinePanel::sequenceChanged, this,
-            &MainWindow::refreshCurrentProjectFromDisk);
-    tabs->addTab(timeline.release(), QStringLiteral("Timeline"));
+    m_timelinePanel = new TimelinePanel(m_pages);
+    connect(m_timelinePanel, &TimelinePanel::sequenceChanged, this, &MainWindow::refreshCurrentProjectFromDisk);
+    addPage(QStringLiteral("timeline"), QStringLiteral("Timeline"), static_cast<int>(theme::Glyph::Timeline),
+            m_timelinePanel);
 
-    auto liveMic = std::make_unique<LiveMicPanel>(tabs.get());
-    m_liveMicPanel = liveMic.get();
-    tabs->addTab(liveMic.release(), QStringLiteral("Live Mic"));
+    m_liveMicPanel = new LiveMicPanel(m_pages);
+    addPage(QStringLiteral("live"), QStringLiteral("Live Mic"), static_cast<int>(theme::Glyph::Mic), m_liveMicPanel);
 
-    setCentralWidget(tabs.release());
+    connect(m_nav, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
+    m_nav->setCurrentRow(0);
+    setCentralWidget(shell);
+}
+
+void MainWindow::addPage(const QString& id, const QString& title, const int glyph, QWidget* page) {
+    m_pageIds.append(id);
+    m_pages->addWidget(page);
+    auto* item = new QListWidgetItem(theme::icon(static_cast<theme::Glyph>(glyph), theme::kTextDim, Qt::white),
+                                     title, m_nav);
+    item->setSizeHint(QSize(180, 42));
+}
+
+void MainWindow::showPage(const QString& id) {
+    const int index = static_cast<int>(m_pageIds.indexOf(id));
+    if (index >= 0) {
+        m_nav->setCurrentRow(index);
+    }
 }
 
 void MainWindow::setCurrentProject(core::Project project) {
@@ -193,19 +280,12 @@ void MainWindow::updateProjectHud() {
 }
 
 void MainWindow::updateWorkspaceProjectText() {
-    if (m_workspaceLabel == nullptr) {
+    if (m_homePanel == nullptr) {
         return;
     }
-
-    if (!m_currentProject.has_value()) {
-        m_workspaceLabel->setText(QStringLiteral("No project open"));
-        return;
-    }
-
-    m_workspaceLabel->setText(
-        QStringLiteral("%1\n%2")
-            .arg(QString::fromStdString(m_currentProject->name()),
-                 QString::fromStdString(m_currentProject->rootPath().string())));
+    m_homePanel->setProjectName(m_currentProject.has_value()
+                                    ? QString::fromStdString(m_currentProject->name())
+                                    : QString());
 }
 
 void MainWindow::showError(const QString& title, const core::Error& error) {

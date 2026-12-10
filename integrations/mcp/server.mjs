@@ -1,0 +1,20 @@
+import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
+import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
+import {z} from 'zod';
+import {CAPABILITIES,takeRequest,profileRequest,id,digest,applyFields} from './contract.mjs';
+import * as service from './service.mjs';
+const server=new McpServer({name:'vox-studio',version:'1.0.0'});
+function tool(name,description,schema,readOnly,fn){server.registerTool(name,{description,inputSchema:schema,annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:true,openWorldHint:false}},async args=>{try{return {content:[{type:'text',text:JSON.stringify(await fn(args))}]};}catch(error){return {isError:true,content:[{type:'text',text:JSON.stringify({error:error instanceof z.ZodError?'Invalid typed parameters':error.message})}]};}});}
+tool('vox_health','Verify exact native Vox Studio sidecar, model hashes, dependencies and CUDA health. This does not approve a voice.',z.strictObject({}),true,service.health);
+tool('vox_capabilities','Read this fixed private voice production scope and limits.',z.strictObject({}),true,()=>CAPABILITIES);
+tool('vox_profiles','List local Vox profile identities and whether this restricted adapter supports them.',z.strictObject({}),true,service.profiles);
+tool('vox_profile_get','Read profile provenance hashes without returning reference audio.',z.strictObject({profileId:id}),true,service.profileGet);
+tool('vox_reference_get','Inspect one manually staged reference ID: local mono 48 kHz WAV, 3-30 seconds. No download or upload.',z.strictObject({referenceId:id}),true,service.referenceGet);
+tool('vox_profile_preview','Preview a new mcp_ profile from a hash-bound staged reference and accurate transcript. Permission must cover its use.',z.strictObject({request:profileRequest}),true,service.profilePreview);
+tool('vox_profile_create','Create only the exact previewed new Vox reference-conditioned audition profile. Existing profiles are protected.',z.strictObject({request:profileRequest,...applyFields}),false,service.profileCreate);
+tool('vox_take_preview','Preview bounded narration or character dialogue (trained LoRA, *vocal action* cues, pronunciation lexicon) with an existing supported profile. No GPU work.',z.strictObject({request:takeRequest}),true,service.takePreview);
+tool('vox_take_render','Render the exact preview through Vox Studio native render_text into a new 48 kHz WAV (plus MP3 when mp3 is true), once. Listen before approving.',z.strictObject({request:takeRequest,...applyFields}),false,service.takeRender);
+tool('vox_operation_get','Reopen a retained operation receipt. Failed or uncertain requests never auto-retry.',z.strictObject({operationId:id}),true,service.operationGet);
+tool('vox_rollback_preview','Preview archiving unchanged owned output. Artist edits and source references block destructive recovery.',z.strictObject({operationId:id}),true,service.rollbackPreview);
+tool('vox_rollback_apply','Archive only the revision-bound owned output and retain a rollback receipt.',z.strictObject({operationId:id,rollbackId:id,expectedRevision:digest,intent:z.literal('apply')}),false,service.rollbackApply);
+await server.connect(new StdioServerTransport());

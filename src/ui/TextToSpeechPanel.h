@@ -54,6 +54,8 @@ public:
     ~TextToSpeechPanel() override;
 
     void setProject(std::optional<core::Project> project);
+    // Select a native delivery and show the personality recipe it came from (Characters page).
+    void applyDirection(const QString& character, const QString& delivery, const QString& instruction);
 
 private:
     void refreshVoices();
@@ -104,6 +106,7 @@ private:
     QPushButton* m_generateButton{nullptr};
     QPushButton* m_stopButton{nullptr};
     QLabel* m_directionLabel{nullptr};
+    QLabel* m_directionBanner{nullptr};
     QLabel* m_statusLabel{nullptr};
     TakeListWidget* m_takesWidget{nullptr};
 };

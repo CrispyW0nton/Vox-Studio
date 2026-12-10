@@ -361,28 +361,19 @@ LiveMicPanel::LiveMicPanel(QWidget* parent)
     : QWidget(parent), m_cloudWatcher(std::make_unique<QFutureWatcher<CloudConversionResult>>()),
       m_localRvcWatcher(std::make_unique<QFutureWatcher<LocalRvcConversionResult>>()) {
     setObjectName(QStringLiteral("LiveMicPanel"));
+    // Colours come from the application theme (ui/Theme.cpp); only panel-specific geometry lives here.
     setStyleSheet(QStringLiteral(
-        "#LiveMicPanel { background: #111517; color: #f4f7fb; }"
-        "QGroupBox { border: 1px solid #30383d; border-radius: 6px; margin-top: 12px;"
-        " padding: 12px 10px 10px 10px; font-weight: 600; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }"
-        "QComboBox, QLineEdit, QSpinBox { background: #1b2023; color: #f4f7fb;"
-        " border: 1px solid #333b41; border-radius: 4px; padding: 5px; }"
-        "QPushButton { background: #252b30; color: #f4f7fb; border: 1px solid #3a4248;"
-        " border-radius: 5px; padding: 7px 10px; }"
-        "QPushButton:checked { background: #10c7d8; color: #071113; border-color: #6eeef7; }"
-        "QPushButton:disabled { color: #78828a; background: #1b2023; }"
-        "#LiveMicPowerButton { min-width: 74px; min-height: 74px; border-radius: 37px;"
-        " font-weight: 700; }"
+        "#LiveMicPowerButton { min-width: 74px; min-height: 74px; border-radius: 37px; font-weight: 700; }"
+        "#LiveMicPowerButton:checked { color: #ffffff; border: 0; background: qlineargradient(x1:0, y1:0,"
+        " x2:1, y2:1, stop:0 #8b5cf6, stop:1 #22d3ee); }"
         "#LiveMicHearButton, #LiveMicBroadcastButton { min-width: 82px; }"
-        "#LiveMicSelectedVoiceBadge { min-width: 108px; min-height: 108px;"
-        " border-radius: 54px; background: #10c7d8; color: #071113;"
-        " font-size: 30px; font-weight: 800; border: 4px solid #80f5ff; }"
+        "#LiveMicSelectedVoiceBadge { min-width: 108px; min-height: 108px; border-radius: 54px;"
+        " color: #ffffff; font-size: 30px; font-weight: 800; border: 3px solid #b49cfb;"
+        " background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #8b5cf6, stop:1 #22d3ee); }"
         "#LiveMicSelectedVoiceName { font-size: 18px; font-weight: 700; }"
         "#LiveMicSelectedEngineLabel, #LiveMicOutputRouteLabel, #LiveMicCostLabel,"
-        " #LiveMicVadLabel { color: #aeb8c0; }"
-        "#LiveMicTransport { background: #20262a; border: 1px solid #4a535a;"
-        " border-radius: 8px; padding: 10px; }"
+        " #LiveMicVadLabel { color: #9aa6bf; }"
+        "#LiveMicTransport { background: #121828; border: 1px solid #263149; border-radius: 12px; padding: 10px; }"
         "#LiveMicLevelMeter { min-height: 12px; text-align: center; }"));
 
     auto rootLayout = std::make_unique<QVBoxLayout>();

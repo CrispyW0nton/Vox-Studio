@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.27)
 
 project(
     VoxStudio
-    VERSION 0.1.0
-    DESCRIPTION "Native Windows AI voice acting studio for indie game developers"
+    VERSION 2.0.0
+    DESCRIPTION "Character voice studio: voice cloning, personality-aware delivery, local TTS and live voice conversion"
     LANGUAGES CXX
 )
 
@@ -187,6 +187,12 @@ set(VOXSTUDIO_APP_SOURCES
     src/platform/win/SingleInstanceGuard.h
     src/ui/MainWindow.cpp
     src/ui/MainWindow.h
+    src/ui/Theme.cpp
+    src/ui/Theme.h
+    src/ui/HomePanel.cpp
+    src/ui/HomePanel.h
+    src/ui/CharacterPanel.cpp
+    src/ui/CharacterPanel.h
     src/ui/CharacterAssignmentDialog.cpp
     src/ui/CharacterAssignmentDialog.h
     src/ui/CloneVoiceDialog.cpp
@@ -224,6 +230,28 @@ set(VOXSTUDIO_APP_SOURCES
 qt_add_executable(VoxStudio MANUAL_FINALIZATION WIN32 ${VOXSTUDIO_APP_SOURCES})
 
 target_include_directories(VoxStudio PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+# Generated UI artwork (optional: the theme paints fallback art when a file is missing), the Windows icon and
+# the built-in sample personality profile shown on the Characters page.
+set(VOXSTUDIO_ART_FILES)
+foreach(art_name IN ITEMS hero app_icon characters)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/art/${art_name}.png")
+        list(APPEND VOXSTUDIO_ART_FILES "resources/art/${art_name}.png")
+    endif()
+endforeach()
+if(VOXSTUDIO_ART_FILES)
+    qt_add_resources(VoxStudio "vox_art" PREFIX "/art" BASE "resources/art" FILES ${VOXSTUDIO_ART_FILES})
+endif()
+if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/windows/VoxStudio.ico")
+    target_sources(VoxStudio PRIVATE resources/windows/VoxStudio.rc)
+endif()
+qt_add_resources(VoxStudio "vox_samples"
+    PREFIX "/samples/personality"
+    BASE "personality/examples/workspace"
+    FILES
+        personality/examples/workspace/index.json
+        personality/examples/workspace/mira/voice_personality.json
+)
 
 target_link_libraries(
     VoxStudio

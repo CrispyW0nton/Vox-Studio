@@ -5,18 +5,23 @@
 #include "ui/RecentProjectsModel.h"
 
 #include <QMainWindow>
+#include <QStringList>
 
 #include <memory>
 #include <optional>
 
 class QAction;
+class QMenu;
 class QLabel;
 class QModelIndex;
-class QTabWidget;
+class QListWidget;
+class QStackedWidget;
 class QCloseEvent;
 
 namespace voxstudio::ui {
 
+class CharacterPanel;
+class HomePanel;
 class ProjectHud;
 class LiveMicPanel;
 class ScriptViewerPanel;
@@ -39,6 +44,8 @@ private:
     void createMenus();
     void createProjectHud();
     void createWorkspace();
+    void addPage(const QString& id, const QString& title, int glyph, QWidget* page);
+    void showPage(const QString& id);
     void setCurrentProject(core::Project project);
     void setDirty(bool isDirty);
     void updateWindowTitle();
@@ -64,9 +71,13 @@ private:
     TimelinePanel* m_timelinePanel{nullptr};
     VoiceLibraryPanel* m_voiceLibraryPanel{nullptr};
     VoiceLabPanel* m_voiceLabPanel{nullptr};
-    QLabel* m_workspaceLabel{nullptr};
-    QTabWidget* m_workspaceTabs{nullptr};
+    HomePanel* m_homePanel{nullptr};
+    CharacterPanel* m_characterPanel{nullptr};
+    QListWidget* m_nav{nullptr};
+    QStackedWidget* m_pages{nullptr};
+    QStringList m_pageIds;
     QAction* m_saveAction{nullptr};
+    QMenu* m_viewMenu{nullptr};
     bool m_isDirty{false};
     bool m_promptedForApiKey{false};
 };
