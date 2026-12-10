@@ -1,118 +1,63 @@
 {
   "entries": [
     {
-      "term": "Nar Shaddaa",
-      "spoken": "Narr Sha-Da",
-      "aliases": ["Nar Shadaa", "Nar Shaddah"]
+      "term": "Harrow Station",
+      "spoken": "Hah-row Station",
+      "aliases": [
+        "Haro Station",
+        "Harrowe Station"
+      ]
     },
     {
-      "term": "Bao-Dur",
-      "spoken": "Bae-oh Dure",
-      "aliases": ["Bao Dur", "BaoDur", "Bow Dur", "Bowdur"]
+      "term": "Juno Hale",
+      "spoken": "Joo-no Hail",
+      "aliases": [
+        "Juneau Hale"
+      ]
     },
     {
-      "term": "Dantooine",
-      "spoken": "Dan-too-een"
+      "term": "Rook Varen",
+      "spoken": "Rook Vair-en",
+      "aliases": [
+        "Rook Varin"
+      ]
     },
     {
-      "term": "Kashyyyk",
-      "spoken": "kuh-sheek"
+      "term": "Sela Quorin",
+      "spoken": "Say-lah Kor-in",
+      "aliases": [
+        "Sela Korin"
+      ]
     },
     {
-      "term": "Korriban",
-      "spoken": "Kor-ih-bahn"
+      "term": "Ostra",
+      "spoken": "OSS-truh",
+      "aliases": [
+        "Ostrah"
+      ]
     },
     {
-      "term": "Malachor",
-      "spoken": "Mal-uh-kor"
+      "term": "Cairnfall",
+      "spoken": "Kairn fall",
+      "guide": "KAIRN-fall",
+      "aliases": [
+        "Cairn Fall"
+      ]
     },
     {
-      "term": "Onderon",
-      "spoken": "On-der-on"
+      "term": "Beacon Run",
+      "spoken": "Bee-con Run",
+      "guide": "BEE-con run"
     },
     {
-      "term": "Peragus",
-      "spoken": "Pair-uh-gus"
+      "term": "Fennari",
+      "spoken": "feh-NAH-ree",
+      "guide": "feh-NAH-ree"
     },
     {
-      "term": "Tatooine",
-      "spoken": "Tat-too-een"
-    },
-    {
-      "term": "Telos",
-      "spoken": "TEE-los",
-      "aliases": ["Tilos", "Tee Los"]
-    },
-    {
-      "term": "Rodian",
-      "spoken": "Rode-ian",
-      "aliases": ["Rodean"]
-    },
-    {
-      "term": "Pazaak",
-      "spoken": "puh Zack",
-      "guide": "puh-ZACK",
-      "aliases": ["Pazak"]
-    },
-    {
-      "term": "Sabacc",
-      "spoken": "sah back",
-      "guide": "sah-BAK"
-    },
-    {
-      "term": "Gamorreans",
-      "spoken": "ga-maw-ree-uhns",
-      "guide": "ga-maw-ree-uhns"
-    },
-    {
-      "term": "Gamorrean",
-      "spoken": "ga-maw-ree-uhn",
-      "guide": "ga-maw-ree-uhn"
-    },
-    {
-      "term": "Carth",
-      "spoken": "Karth",
-      "aliases": ["Karth"]
-    },
-    {
-      "term": "Atton",
-      "spoken": "At-un"
-    },
-    {
-      "term": "Kreia",
-      "spoken": "Kree-uh"
-    },
-    {
-      "term": "Bastila",
-      "spoken": "Bass-tih-luh"
-    },
-    {
-      "term": "Canderous",
-      "spoken": "Kan-der-us"
-    },
-    {
-      "term": "Juhani",
-      "spoken": "Joo-hah-nee"
-    },
-    {
-      "term": "Mandalore",
-      "spoken": "Man-duh-lor"
-    },
-    {
-      "term": "Manaan",
-      "spoken": "Muh-nahn"
-    },
-    {
-      "term": "Mira",
-      "spoken": "Meer-uh"
-    },
-    {
-      "term": "Revan",
-      "spoken": "Rev-an"
-    },
-    {
-      "term": "Taris",
-      "spoken": "Tair-iss"
+      "term": "Fennaris",
+      "spoken": "feh-NAH-reez",
+      "guide": "feh-NAH-reez"
     }
   ]
 }

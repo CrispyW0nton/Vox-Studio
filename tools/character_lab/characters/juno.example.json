@@ -1,0 +1,17 @@
+{
+  "slug": "juno",
+  "display_name": "Juno Hale",
+  "speaker": "juno",
+  "description": "A wry ship engineer.",
+  "pronouns": "she/her/her",
+  "pronoun_possessive": "her",
+  "lab": "example-data/juno",
+  "source_audio": "example-data/juno/source",
+  "exact_manifest": "example-data/juno/transcripts.json",
+  "asr_prompt": "Juno Hale, Harrow Station",
+  "address_term": "Chief",
+  "listening_ab": {
+    "title": "Juno Hale blind A/B",
+    "script": "delivery/takes_script.json"
+  }
+}

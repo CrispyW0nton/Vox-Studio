@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 SIDECAR_ROOT = Path(__file__).resolve().parents[2] / "third_party" / "voxcpm_sidecar"
@@ -21,25 +25,20 @@ from vox_text import (  # noqa: E402
     vocal_action_instruction,
 )
 
-ATTON_STORY = (
-    "So there I was, sitting in a smoke-filled spacer dive on Nar Shaddaa, "
-    "trying to win enough credits for a bowl of actual warm food, when a "
-    "loudmouth Rodian decided he was going to teach me a lesson in math. "
-    "He kept hitting me with side-bets and smug little clicks of his mandible "
-    "every time he drew a plus-two, thinking I was just another broke smuggler "
-    "sweating over a twenty-side deck. I told him, nice and easy, that pazaak "
-    "is all about knowing when to fold your hand and when to let the cards "
-    "speak for themselves-mostly because my own deck was heavily modified "
-    "with a few choice +/- cards I lifted off a gullible protocol droid on "
-    "Onderon. Well, the green guy flips a natural twenty, slams his greasy "
-    "claws on the table, and calls me a cheap Sabacc cheat who doesn't even "
-    "know the rules of a real spacer's game. I just smiled, tapped my side-deck, "
-    "and told him the house always wins-except when the house is carrying a "
-    "heavily customized dual-ion blaster under the table. He reached for his "
-    "sidearm, I cleared leather faster than a Republic cruiser jumping to "
-    "lightspeed, and the whole cantina erupted into a lovely, glowing mess of "
-    "blaster bolts, shattered glass, and screaming gamorreans before I even "
-    "finished my drink."
+JUNO_STORY = (
+    "So there I was, sharing a cold dinner at Harrow Station, trying to trade "
+    "my last token for a proper meal, when a loudmouth technician offered to "
+    "teach me the house game. He kept pushing bigger side bets across the "
+    "counter, thinking I'd never played for anything more expensive than a cup "
+    "of tea. I told him it was all about knowing when to fold your hand and "
+    "when to let the cards speak for themselves-mostly because the dealer "
+    "hadn't yet noticed the lucky deck I'd brought from Ostra. Well, he drew "
+    "the highest card in the deck, rattled the table, and called me a cheap "
+    "beginner. I just smiled, held up my token, and told him the house always "
+    "wins-except when the house is borrowing the folding table from the station "
+    "cafeteria. He reached for the token, the folding table buckled, and the "
+    "mess hall erupted in a lovely chorus of shattered dishes and screaming "
+    "cooks before I even finished my drink."
 )
 
 
@@ -166,13 +165,13 @@ class PerformanceCueTests(unittest.TestCase):
 
 
 class StoryPerformanceTests(unittest.TestCase):
-    def test_atton_story_beats_preserve_every_word_and_build_an_arc(self) -> None:
-        plan = plan_story_performance(ATTON_STORY, "natural")
+    def test_juno_story_beats_preserve_every_word_and_build_an_arc(self) -> None:
+        plan = plan_story_performance(JUNO_STORY, "natural")
 
         self.assertEqual(plan.mode, STORYTELLING_MODE)
         self.assertGreaterEqual(len(plan.beats), 6)
         self.assertLessEqual(len(plan.beats), 14)
-        self.assertEqual(" ".join(beat.text for beat in plan.beats), ATTON_STORY)
+        self.assertEqual(" ".join(beat.text for beat in plan.beats), JUNO_STORY)
         self.assertEqual(plan.beats[0].role, "hook")
         self.assertEqual(plan.beats[-1].role, "payoff")
         self.assertIn("escalation", {beat.role for beat in plan.beats})
@@ -181,15 +180,14 @@ class StoryPerformanceTests(unittest.TestCase):
         self.assertTrue(plan.beats[-1].text.endswith("before I even finished my drink."))
         self.assertFalse(any(beat.text.endswith("mostly") for beat in plan.beats))
         self.assertEqual(
-            next(beat.text for beat in plan.beats if "lightspeed" in beat.text),
+            next(beat.text for beat in plan.beats if "the folding table buckled" in beat.text),
             (
-                "He reached for his sidearm, I cleared leather faster than a "
-                "Republic cruiser jumping to lightspeed, and the whole cantina "
-                "erupted into a lovely, glowing mess of blaster bolts, shattered "
-                "glass, and screaming gamorreans before I even finished my drink."
+                "He reached for the token, the folding table buckled, and the mess hall "
+                "erupted in a lovely chorus of shattered dishes and screaming cooks "
+                "before I even finished my drink."
             ),
         )
-        self.assertIn("and screaming gamorreans", plan.beats[-1].text)
+        self.assertIn("and screaming cooks", plan.beats[-1].text)
         self.assertIn("ease into the final understated clause", plan.beats[-1].direction)
         house_reveal = next(
             beat for beat in plan.beats if "house always wins" in beat.text
@@ -200,10 +198,10 @@ class StoryPerformanceTests(unittest.TestCase):
             beat for beat in plan.beats if "when to fold your hand" in beat.text
         )
         self.assertIn("and when to let the cards speak for themselves", cards_thought.text)
-        self.assertTrue(cards_thought.text.endswith("Onderon."))
+        self.assertTrue(cards_thought.text.endswith("Ostra."))
 
     def test_story_plan_directs_intent_emphasis_and_thought_change(self) -> None:
-        plan = plan_story_performance(ATTON_STORY, "wry")
+        plan = plan_story_performance(JUNO_STORY, "wry")
 
         self.assertTrue(all(beat.direction for beat in plan.beats))
         self.assertTrue(all(beat.emphasis for beat in plan.beats))
@@ -219,16 +217,27 @@ class StoryPerformanceTests(unittest.TestCase):
         self.assertIn("repeated cadence", continuing_instruction)
         self.assertNotIn("145 and 165", continuing_instruction)
 
+    def test_story_uses_private_emphasis_from_lexicon(self) -> None:
+        text = "The dock needs illumination, ventilation, and communication."
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(os.environ, {"VOX_PRIVATE_DIR": directory}):
+                self.assertNotIn("dock", plan_story_performance(text).beats[0].emphasis)
+                (Path(directory) / "pronunciations.json").write_text(
+                    json.dumps({"story_emphasis_terms": ["DOCK"]}),
+                    encoding="utf-8",
+                )
+                self.assertIn("dock", plan_story_performance(text).beats[0].emphasis)
+
     def test_story_sections_use_distinct_reproducible_seeds(self) -> None:
         seeds = [
             synthesis_seed(index, beat.text)
-            for index, beat in enumerate(plan_story_performance(ATTON_STORY).beats)
+            for index, beat in enumerate(plan_story_performance(JUNO_STORY).beats)
         ]
 
         self.assertEqual(len(seeds), len(set(seeds)))
         self.assertEqual(seeds, [
             synthesis_seed(index, beat.text)
-            for index, beat in enumerate(plan_story_performance(ATTON_STORY).beats)
+            for index, beat in enumerate(plan_story_performance(JUNO_STORY).beats)
         ])
 
     def test_short_story_remains_a_single_complete_beat(self) -> None:

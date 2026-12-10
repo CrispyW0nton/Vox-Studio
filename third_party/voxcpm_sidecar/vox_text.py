@@ -4,6 +4,8 @@ import hashlib
 import re
 from dataclasses import dataclass
 
+from vox_sidecar_config import private_dir, read_config
+
 
 STANDARD_MODE = "standard"
 STORYTELLING_MODE = "storytelling"
@@ -121,15 +123,9 @@ _OPERATIVE_STOP_WORDS = {
 }
 
 _VIVID_WORDS = {
-    "blaster",
-    "credits",
     "erupted",
     "finished",
-    "lightspeed",
     "mandible",
-    "pazaak",
-    "rodian",
-    "sabacc",
     "screaming",
     "shattered",
     "smiled",
@@ -730,7 +726,11 @@ def _story_delivery(role: str, text: str, overall: str, count: int) -> str:
     return "natural"
 
 
-def _operative_words(text: str, maximum_words: int = 3) -> tuple[str, ...]:
+def _operative_words(
+    text: str,
+    vivid_words: set[str],
+    maximum_words: int = 3,
+) -> tuple[str, ...]:
     candidates: list[tuple[int, int, str]] = []
     seen: set[str] = set()
     for order, match in enumerate(
@@ -753,7 +753,7 @@ def _operative_words(text: str, maximum_words: int = 3) -> tuple[str, ...]:
             continue
         seen.add(normalized)
         score = len(normalized)
-        if normalized in _VIVID_WORDS:
+        if normalized in vivid_words:
             score += 20
         if word[:1].isupper() and order > 0:
             score += 5
@@ -805,6 +805,10 @@ def plan_story_performance(
     text: str,
     overall_delivery: str = "natural",
 ) -> StoryPlan:
+    lexicon = read_config(private_dir() / "pronunciations.json")
+    vivid_words = _VIVID_WORDS.union(
+        term.casefold() for term in lexicon.get("story_emphasis_terms", ())
+    )
     script_items: list[str | PerformanceScriptSegment] = []
     for segment in parse_performance_script(text):
         if segment.action is not None:
@@ -838,7 +842,7 @@ def plan_story_performance(
         thought = item
         role = _story_role(speech_index, count, thought)
         delivery = _story_delivery(role, thought, overall_delivery, count)
-        emphasis = _operative_words(thought)
+        emphasis = _operative_words(thought, vivid_words)
         beats.append(
             StoryBeat(
                 index=len(beats) + 1,

@@ -11,7 +11,7 @@ SIDECAR=Path(__file__).resolve().parents[2]/'third_party/voxcpm_sidecar'
 sys.path.insert(0,str(SIDECAR))
 spec=importlib.util.spec_from_file_location('vox_short_paragraph_server',SIDECAR/'vox_voxcpm_server.py')
 vox=importlib.util.module_from_spec(spec);sys.modules[spec.name]=vox;spec.loader.exec_module(vox)
-TEXT="We're starting Nullstar with one simple question: can magic and science feel good together? First, we'll build a small playable room in Godot. We'll test movement, the layout, and one interaction before worrying about detail. Then we'll carry those decisions into Unreal, rebuilding the gameplay there. I'll walk you through each step, including what needs to change along the way."
+TEXT="We're starting a new project with one simple question: can magic and science feel good together? First, we'll build a small playable room in Godot. We'll test movement, the layout, and one interaction before worrying about detail. Then we'll carry those decisions into Unreal, rebuilding the gameplay there. I'll walk you through each step, including what needs to change along the way."
 PROMPT='I want to show a little workflow for making quick and easy animations.'
 
 class ShortParagraphTests(unittest.TestCase):
@@ -52,7 +52,7 @@ class ShortParagraphTests(unittest.TestCase):
         return vox.text_synthesis_sections(self.profile,self.root,self.reference,TEXT,'natural','standard',**kwargs)
     def test_legacy_sections_and_seeds_unchanged(self):
         sections=self.plan();self.assertEqual(len(sections),2)
-        self.assertEqual([s.seed for s in sections],[24493453,1678050119])
+        self.assertEqual([s.seed for s in sections],[1293654950,1678050119])
         self.assertTrue(sections[0].text.endswith('about detail.'))
         self.assertTrue(sections[1].text.startswith("Then we'll carry"))
     def test_one_section_retains_continuation_options(self):

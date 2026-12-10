@@ -18,7 +18,7 @@ private slots:
 
 void VoiceLabPanelTest::preservesCharacterRecipeAndRequiresPreview() {
     voxstudio::ui::VoiceLabPanel panel;
-    QJsonObject preset{{"name", "Atris"},        {"backend", "voxcpm"},
+    QJsonObject preset{{"name", "Sela Quorin"},        {"backend", "voxcpm"},
                        {"script", "exact.json"}, {"checkpoint", "step_0000400"},
                        {"lines", "E198"},        {"seeds", 1}};
     panel.setInventory(QJsonObject{{"presets", QJsonArray{preset}}});
@@ -62,7 +62,7 @@ void VoiceLabPanelTest::localInventoryVisualCheck() {
     QVERIFY(QTest::qWaitForWindowExposed(&panel));
     auto* tree = panel.findChild<QTreeWidget*>("VoiceLabInventory");
     const auto matches =
-        tree->findItems(QStringLiteral("Atris"), Qt::MatchExactly | Qt::MatchRecursive);
+        tree->findItems(QStringLiteral("Sela Quorin"), Qt::MatchExactly | Qt::MatchRecursive);
     QVERIFY(!matches.isEmpty());
     tree->setCurrentItem(matches.front());
     QCoreApplication::processEvents();

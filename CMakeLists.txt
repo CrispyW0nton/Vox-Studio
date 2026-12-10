@@ -250,7 +250,7 @@ qt_add_resources(VoxStudio "vox_samples"
     BASE "personality/examples/workspace"
     FILES
         personality/examples/workspace/index.json
-        personality/examples/workspace/mira/voice_personality.json
+        personality/examples/workspace/juno/voice_personality.json
 )
 
 target_link_libraries(
@@ -292,7 +292,13 @@ if(WIN32)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/voice_studio_lab.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/narration_audition.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/indextts_audition.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/vox_private.py"
                 "$<TARGET_FILE_DIR:VoxStudio>/voice_lab"
+        # vox_private.py falls back to <app>/tools/examples when the user has no private presets.
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:VoxStudio>/tools/examples"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/examples/voice_lab_presets.json"
+                "$<TARGET_FILE_DIR:VoxStudio>/tools/examples"
         COMMENT "Synchronizing Voice Lab desktop workers"
         VERBATIM
     )
@@ -545,11 +551,6 @@ if(BUILD_TESTING)
             NAME VoxStudioVoxCpmTextTests
             COMMAND ${Python3_EXECUTABLE}
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/tools/test_voxcpm_text.py"
-        )
-        add_test(
-            NAME VoxStudioKotorAudioDatasetTests
-            COMMAND ${Python3_EXECUTABLE}
-                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/tools/test_kotor_audio_dataset.py"
         )
     else()
         message(WARNING "Python3 interpreter not found; Python tool tests are disabled.")

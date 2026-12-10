@@ -6,5 +6,5 @@
   "server": "vox_voxcpm_server.py",
   "profile_format": 6,
   "script_format": 2,
-  "notes": "Supports hot-swappable local character LoRA adapters, mic-derived delivery controls, directed long-form storytelling, vocal stage directions, emotional text synthesis, stable character references, phrase transcription, and a local game-pronunciation lexicon."
+  "notes": "Supports hot-swappable local character LoRA adapters, mic-derived delivery controls, directed long-form storytelling, vocal stage directions, emotional text synthesis, stable character references, phrase transcription, and a customizable local pronunciation lexicon."
 }

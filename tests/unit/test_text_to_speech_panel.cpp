@@ -154,7 +154,7 @@ void TextToSpeechPanelTest::enablesGenerationForProjectVoice() {
 
     const voxstudio::db::VoiceRepository voiceRepository;
     const voxstudio::db::VoiceRecord voice{
-        "voice_carth", "Carth", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
+        "voice_rook", "Rook Varen", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
     QVERIFY(voiceRepository.upsertVoice(projectRoot, voice).hasValue());
 
     voxstudio::ui::TextToSpeechPanel panel;
@@ -164,7 +164,7 @@ void TextToSpeechPanelTest::enablesGenerationForProjectVoice() {
 
     auto* voiceCombo = panel.findChild<QComboBox*>(QStringLiteral("TextToSpeechVoiceCombo"));
     QVERIFY(voiceCombo != nullptr);
-    QCOMPARE(voiceCombo->currentData().toString(), QStringLiteral("voice_carth"));
+    QCOMPARE(voiceCombo->currentData().toString(), QStringLiteral("voice_rook"));
 
     auto* generate = panel.findChild<QPushButton*>(QStringLiteral("TextToSpeechGenerateButton"));
     QVERIFY(generate != nullptr);

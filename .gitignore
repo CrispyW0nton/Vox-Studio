@@ -58,3 +58,6 @@ integrations/mcp/runtime-lock.json
 integrations/mcp/catalog.json
 # Model release staging
 models/downloads/
+
+# Private character configs and tools (keep out of the public repo; normally in %LOCALAPPDATA%\VoxStudio\private)
+/private/

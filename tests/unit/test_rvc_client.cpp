@@ -128,19 +128,19 @@ TEST_CASE("RVC client streams converted PCM chunks", "[rvc][client]") {
 
 TEST_CASE("RVC client warms the selected model before streaming", "[rvc][client]") {
     auto transport = std::make_unique<FakeRvcTransport>(
-        R"({"ok":true,"engine":"rvc-realtime","loaded_model_id":"carth_rvc_hq"})",
+        R"({"ok":true,"engine":"rvc-realtime","loaded_model_id":"rook_rvc_hq"})",
         std::vector<std::vector<std::uint8_t>>{});
     const auto* transportView = transport.get();
     const voxstudio::rvc::RvcClient client{
         "http://127.0.0.1:18888",
         std::move(transport)};
 
-    auto loaded = client.loadModel("carth_rvc_hq");
+    auto loaded = client.loadModel("rook_rvc_hq");
 
     REQUIRE(loaded.hasValue());
-    CHECK(loaded.value().loadedModelId == "carth_rvc_hq");
+    CHECK(loaded.value().loadedModelId == "rook_rvc_hq");
     CHECK(transportView->loadPath() == "/load_model");
-    CHECK(transportView->loadBody().find("\"model_id\":\"carth_rvc_hq\"") !=
+    CHECK(transportView->loadBody().find("\"model_id\":\"rook_rvc_hq\"") !=
           std::string::npos);
 }
 

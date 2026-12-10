@@ -3,6 +3,10 @@
 Status: Pass 9b native execution plumbing. The sidecar remains the production fallback until
 the exported ONNX graph contract is validated against a reference RVC model and A/B output.
 
+For everyday live performance, assign a trained RVC checkpoint to a character
+in Performance Mirror or select it directly with Imported RVC. This guide covers
+the optional native ONNX path. See the [live workflow](../README.md#performance-mirror).
+
 ## Runtime Layout
 
 Vox Studio probes ONNX Runtime dynamically from:
@@ -26,7 +30,7 @@ Each bundle contains:
 
 ```json
 {
-  "model_id": "hero",
+  "model_id": "rook",
   "generator_onnx": "generator.onnx",
   "hubert_onnx": "hubert.onnx",
   "f0_onnx": "rmvpe.onnx",
@@ -131,25 +135,25 @@ Generate a contract from real ONNX files with:
 
 ```powershell
 python tools\scripts\inspect_onnx_contract.py `
-  --generator C:\models\hero\generator.onnx `
-  --hubert C:\models\hero\hubert.onnx `
-  --f0 C:\models\hero\rmvpe.onnx `
+  --generator C:\models\rook\generator.onnx `
+  --hubert C:\models\rook\hubert.onnx `
+  --f0 C:\models\rook\rmvpe.onnx `
   --required `
-  --out C:\models\hero\graph_contract.json
+  --out C:\models\rook\graph_contract.json
 ```
 
 Then assemble a native bundle from externally exported ONNX artifacts:
 
 ```powershell
 python tools\scripts\export_rvc_to_onnx.py `
-  --model-id hero `
-  --pth C:\models\hero\source_checkpoint.pth `
-  --generator-onnx C:\models\hero_exports\generator.onnx `
-  --hubert-onnx C:\models\hero_exports\hubert.onnx `
-  --rmvpe-onnx C:\models\hero_exports\rmvpe.onnx `
-  --graph-contract C:\models\hero\graph_contract.json `
+  --model-id rook `
+  --pth C:\models\rook\source_checkpoint.pth `
+  --generator-onnx C:\models\rook_exports\generator.onnx `
+  --hubert-onnx C:\models\rook_exports\hubert.onnx `
+  --rmvpe-onnx C:\models\rook_exports\rmvpe.onnx `
+  --graph-contract C:\models\rook\graph_contract.json `
   --require-contract `
-  --out %LOCALAPPDATA%\VoxStudio\rvc_onnx_models\hero
+  --out "$env:LOCALAPPDATA\VoxStudio\rvc_onnx_models\rook"
 ```
 
 The script copies those external ONNX files into the runtime bundle layout and writes
@@ -163,20 +167,20 @@ Render the native output for a known input WAV with:
 ```powershell
 C:\_b\voxstudio\r\Release\VoxStudioRvcNativeSmoke.exe `
   --runtime C:\VoxStudioRuntime\onnxruntime.dll `
-  --bundle C:\models\hero `
-  --input C:\renders\hero_input.wav `
-  --output C:\renders\hero_native.wav `
-  --report C:\renders\hero_native_report.json
+  --bundle C:\models\rook `
+  --input C:\renders\rook_input.wav `
+  --output C:\renders\rook_native.wav `
+  --report C:\renders\rook_native_report.json
 ```
 
 Then render the same input through the sidecar path and compare the resulting PCM WAV files with:
 
 ```powershell
 python tools\scripts\compare_rvc_outputs.py `
-  --sidecar C:\renders\hero_sidecar.wav `
-  --native C:\renders\hero_native.wav `
+  --sidecar C:\renders\rook_sidecar.wav `
+  --native C:\renders\rook_native.wav `
   --max-spectral-db 2.0 `
-  --out C:\renders\hero_ab_report.json
+  --out C:\renders\rook_ab_report.json
 ```
 
 The tool converts multichannel 16-bit PCM WAV input to mono, estimates native-vs-sidecar lag,
@@ -191,14 +195,14 @@ with:
 
 ```powershell
 python tools\scripts\validate_rvc_pass9b_gate.py `
-  --ab-report C:\renders\hero_ab_report.json `
-  --native-report C:\renders\hero_native_report.json `
-  --sidecar-report C:\renders\hero_sidecar_report.json `
-  --sidecar-footprint %LOCALAPPDATA%\VoxStudio\rvc_sidecar `
-  --native-footprint %LOCALAPPDATA%\VoxStudio\onnxruntime `
-  --native-footprint %LOCALAPPDATA%\VoxStudio\rvc_onnx_models\hero `
+  --ab-report C:\renders\rook_ab_report.json `
+  --native-report C:\renders\rook_native_report.json `
+  --sidecar-report C:\renders\rook_sidecar_report.json `
+  --sidecar-footprint "$env:LOCALAPPDATA\VoxStudio\rvc_sidecar" `
+  --native-footprint "$env:LOCALAPPDATA\VoxStudio\onnxruntime" `
+  --native-footprint "$env:LOCALAPPDATA\VoxStudio\rvc_onnx_models\rook" `
   --min-size-reduction-mb 300 `
-  --out C:\renders\hero_pass9b_gate.json
+  --out C:\renders\rook_pass9b_gate.json
 ```
 
 The gate passes only when spectral error is within threshold, native latency is no worse than

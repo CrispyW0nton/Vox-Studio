@@ -31,7 +31,7 @@ class RvcSidecarProtocolTests(unittest.TestCase):
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="model_id"\r\n\r\n'
-            "carth_rvc_hq\r\n"
+            "rook_rvc_hq\r\n"
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="audio"; filename="chunk.pcm"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n"
@@ -42,14 +42,14 @@ class RvcSidecarProtocolTests(unittest.TestCase):
             body,
         )
 
-        self.assertEqual(b"carth_rvc_hq", fields["model_id"])
+        self.assertEqual(b"rook_rvc_hq", fields["model_id"])
         self.assertEqual(audio, fields["audio"])
 
     def test_model_id_pattern_rejects_path_traversal(self):
         pattern = self.sidecar.MODEL_ID_PATTERN
-        self.assertIsNotNone(pattern.fullmatch("carth_rvc_hq"))
+        self.assertIsNotNone(pattern.fullmatch("rook_rvc_hq"))
         self.assertIsNone(pattern.fullmatch("../outside"))
-        self.assertIsNone(pattern.fullmatch("carth/model"))
+        self.assertIsNone(pattern.fullmatch("rook/model"))
 
     def test_health_is_available_while_runtime_warms(self):
         with tempfile.TemporaryDirectory() as directory:

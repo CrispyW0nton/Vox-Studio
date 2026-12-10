@@ -27,11 +27,11 @@ public:
         response.statusCode = 200;
         response.body = std::string{"\x01\x00\x02\x00", 4};
         response.transcript = "Trust me.";
-        response.characterName = "Carth";
+        response.characterName = "Rook Varen";
         response.sampleRate = 48000;
         response.latencyMs = 731;
         response.delivery = "calm";
-        response.pronunciations = "Telos";
+        response.pronunciations = "Ostra";
         response.adapter = "trained";
         return response;
     }
@@ -44,11 +44,11 @@ public:
         voxstudio::voxcpm::VoxCpmHttpResponse response;
         response.statusCode = 200;
         response.body = std::string{"\x03\x00\x04\x00", 4};
-        response.characterName = "Carth";
+        response.characterName = "Rook Varen";
         response.sampleRate = 24000;
         response.latencyMs = 1200;
         response.delivery = "reflective";
-        response.pronunciations = "Rodian";
+        response.pronunciations = "Sela Quorin";
         response.adapter = "trained";
         if (includePerformanceMode) {
             response.performanceMode = "storytelling";
@@ -64,7 +64,7 @@ public:
         storyRequest = value;
         return voxstudio::voxcpm::VoxCpmHttpResponse{
             200,
-            R"({"mode":"storytelling","summary":"3 directed beats for one listener: hook -> climax -> payoff.","beats":[{"index":1,"role":"hook","text":"So there I was.","delivery":"reflective","direction":"Invite the listener.","emphasis":["there"],"pause_after":0.28},{"index":2,"role":"climax","text":"The cantina erupted.","delivery":"urgent","direction":"Drive the action.","emphasis":["erupted"],"pause_after":0.12},{"index":3,"role":"payoff","text":"I finished my drink.","delivery":"wry","direction":"Land the payoff.","emphasis":["finished","drink"],"pause_after":0.42}]})"};
+            R"({"mode":"storytelling","summary":"3 directed beats for one listener: hook -> climax -> payoff.","beats":[{"index":1,"role":"hook","text":"So there I was.","delivery":"reflective","direction":"Invite the listener.","emphasis":["there"],"pause_after":0.28},{"index":2,"role":"climax","text":"The mess hall erupted.","delivery":"urgent","direction":"Drive the action.","emphasis":["erupted"],"pause_after":0.12},{"index":3,"role":"payoff","text":"I finished my drink.","delivery":"wry","direction":"Land the payoff.","emphasis":["finished","drink"],"pause_after":0.42}]})"};
     }
 
     mutable std::string healthPath;
@@ -100,7 +100,7 @@ TEST_CASE("VoxCPM2 client sends delivery audio and returns character PCM", "[vox
     const auto* view = transport.get();
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990", std::move(transport)};
     voxstudio::voxcpm::VoxCpmRenderRequest request;
-    request.voiceId = "carth";
+    request.voiceId = "rook";
     request.pcm16Audio = {0x10, 0x00, 0x20, 0x00};
 
     auto rendered = client.renderPerformance(request);
@@ -108,20 +108,20 @@ TEST_CASE("VoxCPM2 client sends delivery audio and returns character PCM", "[vox
     REQUIRE(rendered.hasValue());
     CHECK(rendered.value().pcm16Audio == std::vector<std::uint8_t>{0x01, 0x00, 0x02, 0x00});
     CHECK(rendered.value().transcript == "Trust me.");
-    CHECK(rendered.value().characterName == "Carth");
+    CHECK(rendered.value().characterName == "Rook Varen");
     CHECK(rendered.value().latencyMs == 731);
     CHECK(rendered.value().delivery == "calm");
-    CHECK(rendered.value().pronunciations == "Telos");
+    CHECK(rendered.value().pronunciations == "Ostra");
     CHECK(rendered.value().adapter == "trained");
     CHECK(view->renderPath == "/render_performance");
-    CHECK(view->request.voiceId == "carth");
+    CHECK(view->request.voiceId == "rook");
 }
 
 TEST_CASE("VoxCPM2 client rejects an empty performance", "[voxcpm][client]") {
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990",
                                                  std::make_unique<FakeVoxCpmTransport>()};
     voxstudio::voxcpm::VoxCpmRenderRequest request;
-    request.voiceId = "carth";
+    request.voiceId = "rook";
 
     auto rendered = client.renderPerformance(request);
 
@@ -132,7 +132,7 @@ TEST_CASE("VoxCPM2 client renders emotional long-form text", "[voxcpm][client][t
     auto transport = std::make_unique<FakeVoxCpmTransport>();
     const auto* view = transport.get();
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990", std::move(transport)};
-    const voxstudio::voxcpm::VoxCpmTextRequest request{"carth", "The Rodian remembered Telos.",
+    const voxstudio::voxcpm::VoxCpmTextRequest request{"rook", "Sela Quorin remembered Ostra.",
                                                        "reflective"};
 
     auto rendered = client.renderText(request);
@@ -141,19 +141,19 @@ TEST_CASE("VoxCPM2 client renders emotional long-form text", "[voxcpm][client][t
     CHECK(rendered.value().pcm16Audio == std::vector<std::uint8_t>{0x03, 0x00, 0x04, 0x00});
     CHECK(rendered.value().sampleRate == 24000);
     CHECK(rendered.value().delivery == "reflective");
-    CHECK(rendered.value().pronunciations == "Rodian");
+    CHECK(rendered.value().pronunciations == "Sela Quorin");
     CHECK(rendered.value().adapter == "trained");
     CHECK(rendered.value().performanceMode == "storytelling");
     CHECK(rendered.value().sectionCount == 3);
     CHECK(view->textPath == "/render_text");
-    CHECK(view->textRequest.text == "The Rodian remembered Telos.");
+    CHECK(view->textRequest.text == "Sela Quorin remembered Ostra.");
 }
 
 TEST_CASE("VoxCPM2 client rejects an outdated text service", "[voxcpm][client][text]") {
     auto transport = std::make_unique<FakeVoxCpmTransport>();
     transport->includePerformanceMode = false;
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990", std::move(transport)};
-    const voxstudio::voxcpm::VoxCpmTextRequest request{"carth", "Remember Telos.", "reflective",
+    const voxstudio::voxcpm::VoxCpmTextRequest request{"rook", "Remember Ostra.", "reflective",
                                                        "storytelling"};
 
     const auto rendered = client.renderText(request);
@@ -171,7 +171,7 @@ TEST_CASE("VoxCPM2 client counts Unicode characters rather than UTF-8 bytes",
     for (int index = 0; index < 6000; ++index) {
         text.append("\xC3\xA9");
     }
-    const voxstudio::voxcpm::VoxCpmTextRequest request{"carth", text, "reflective",
+    const voxstudio::voxcpm::VoxCpmTextRequest request{"rook", text, "reflective",
                                                        "storytelling"};
 
     const auto rendered = client.renderText(request);
@@ -184,7 +184,7 @@ TEST_CASE("VoxCPM2 client requests a visible storytelling plan", "[voxcpm][clien
     const auto* view = transport.get();
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990", std::move(transport)};
     const voxstudio::voxcpm::VoxCpmStoryRequest request{
-        "So there I was. The cantina erupted. I finished my drink.", "wry"};
+        "So there I was. The mess hall erupted. I finished my drink.", "wry"};
 
     auto planned = client.analyzeStory(request);
 
@@ -205,7 +205,7 @@ TEST_CASE("VoxCPM2 client sends storytelling mode during text rendering",
     auto transport = std::make_unique<FakeVoxCpmTransport>();
     const auto* view = transport.get();
     const voxstudio::voxcpm::VoxCpmClient client{"http://127.0.0.1:18990", std::move(transport)};
-    const voxstudio::voxcpm::VoxCpmTextRequest request{"atton", "So there I was.", "wry",
+    const voxstudio::voxcpm::VoxCpmTextRequest request{"juno", "So there I was.", "wry",
                                                        "storytelling"};
 
     REQUIRE(client.renderText(request).hasValue());

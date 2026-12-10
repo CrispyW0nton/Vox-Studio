@@ -37,7 +37,10 @@ Qwen recipes may set `"nonStreamingMode": true` to use the installed Qwen Base A
 
 This option is supported by the inspected `qwen-tts` 0.1.1 runtime. It changes how the complete text and reference speech codes are arranged in the model context while retaining the same reference audio, transcript and speaker prompt. It is a phrase-continuity experiment: its audible effect on pauses and sentence endings is unknown until compared by listening. The default can already include all text in its initial context, depending on reference and text lengths. This is neither an intonation instruction nor a noise-removal control. Keep the same text, reference, seed and other settings for a controlled comparison, preserve raw takes, and retain all existing memory admission checks; the longer prompt can increase memory use. No new model, profile or production MCP option is introduced.
 
-Current task recipes and qualification evidence are under `Documents/Youtube/CavernEnvironment/VoiceAuditionV1`. The research and orchestration packet is in `ZbrushMCP/knowledge/cavern-voice-audition-20260923`. Successful native generation qualifies only these snapshots and this audition route, not other engine versions or a trained speaker model.
+Keep recipes, qualification evidence and receipts alongside your private
+`VoiceAuditionV1` outputs. A successful native generation qualifies the
+recorded model snapshots and audition route. Review a new preview and render
+when those inputs change.
 
 Tests: `python -m unittest discover -s tests/tools -p test_narration_audition.py`.
 

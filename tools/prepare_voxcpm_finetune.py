@@ -1,20 +1,24 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
+import csv
 import hashlib
-import io
 import json
 import math
 import os
 import re
-import sys
+import runpy
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
+
+try:
+    import vox_private
+except ModuleNotFoundError:
+    from tools import vox_private
 
 
 TRAINING_SAMPLE_RATE = 16_000
@@ -23,17 +27,20 @@ MAX_DURATION_SECONDS = 15.0
 MIN_WORDS = 3
 VALIDATION_BUCKET = 0
 SPLIT_BUCKETS = 10
+SOURCE_CONFIG = "voxcpm_finetune_sources.json"
 
 
 @dataclass(frozen=True)
 class VoiceSource:
     name: str
     audio_root: Path
-    tlk_path: Path
+    tlk_path: Path | None = None
     dlg_path: Path | None = None
     voiceover_prefix: str = ""
     excluded_globs: tuple[str, ...] = ()
     dialogue_manifest: Path | None = None
+    transcript: Path | None = None
+    dialogue_reader: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -44,35 +51,19 @@ class TrainingSample:
 
 
 def default_sources() -> dict[str, VoiceSource]:
-    steam = Path(r"C:\Program Files (x86)\Steam\steamapps\common")
-    voices = Path.home() / "Documents" / "KotorMods" / "Voices" / "RvcDatasets"
-    return {
-        "carth": VoiceSource(
-            name="Carth",
-            audio_root=voices / "CarthExact",
-            tlk_path=steam / "swkotor" / "dialog.tlk",
-            excluded_globs=("nm01aacart*", "n_m1bncart*"),
-            dialogue_manifest=voices / "CarthExact" / "dialogue_manifest.json",
-        ),
-        "bao-dur": VoiceSource(
-            name="Bao-Dur",
-            audio_root=voices / "BaoDurDecoded",
-            tlk_path=steam / "Knights of the Old Republic II" / "dialog.tlk",
-            dlg_path=(
-                steam
-                / "Knights of the Old Republic II"
-                / "Override"
-                / "baodur.dlg"
-            ),
-            voiceover_prefix="gblbaodur",
-        ),
-        "kreia": VoiceSource(
-            name="Kreia",
-            audio_root=voices / "KreiaDecoded",
-            tlk_path=steam / "Knights of the Old Republic II" / "dialog.tlk",
-            dialogue_manifest=voices / "KreiaDecoded" / "dialogue_manifest.json",
-        ),
-    }
+    config = vox_private.load_json(SOURCE_CONFIG, {})
+    base = vox_private.config_path(SOURCE_CONFIG).parent
+    sources = {}
+    for slug, entry in config.get("sources", {}).items():
+        fields = entry.copy()
+        fields.setdefault("dialogue_reader", config.get("dialogue_reader"))
+        for key in ("audio_root", "tlk_path", "dlg_path", "dialogue_manifest",
+                    "transcript", "dialogue_reader"):
+            if fields.get(key):
+                fields[key] = base / Path(os.path.expandvars(fields[key])).expanduser()
+        fields["excluded_globs"] = tuple(fields.get("excluded_globs", ()))
+        sources[slug] = VoiceSource(**fields)
+    return sources
 
 
 def clean_dialogue_text(text: str) -> str:
@@ -107,7 +98,39 @@ def split_name(source_audio: Path) -> str:
     )
 
 
+def read_transcript(path: Path) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+
+    def add_row(row: object, line: int) -> None:
+        if (not isinstance(row, dict) or not isinstance(row.get("file"), str)
+                or not row["file"].strip() or not isinstance(row.get("text"), str)):
+            raise ValueError(f"{path}:{line}: expected file and text fields.")
+        stem = Path(row["file"].strip()).stem.casefold()
+        if stem in mapping:
+            raise ValueError(f"{path}:{line}: duplicate transcript filename {row['file']!r}.")
+        mapping[stem] = clean_dialogue_text(row["text"])
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        suffix = path.suffix.casefold()
+        if suffix == ".csv":
+            reader = csv.DictReader(handle)
+            if not {"file", "text"}.issubset(reader.fieldnames or []):
+                raise ValueError(f"{path}: expected file and text columns.")
+            for row in reader:
+                add_row(row, reader.line_num)
+        elif suffix == ".jsonl":
+            for line, value in enumerate(handle, start=1):
+                if value.strip():
+                    add_row(json.loads(value), line)
+        else:
+            raise ValueError(f"{path}: expected a CSV or JSONL transcript.")
+    return mapping
+
+
 def read_dialogue_mapping(source: VoiceSource) -> dict[str, str]:
+    if source.transcript is not None:
+        return read_transcript(source.transcript)
+
     if source.dialogue_manifest is not None:
         if not source.dialogue_manifest.is_file():
             raise RuntimeError(
@@ -125,56 +148,21 @@ def read_dialogue_mapping(source: VoiceSource) -> dict[str, str]:
             if isinstance(value, dict) and str(value.get("text", "")).strip()
         }
 
-    try:
-        from pykotor.resource.formats.tlk import read_tlk
-    except ImportError as exception:
-        roaming_site_packages = (
-            Path(os.environ.get("APPDATA", ""))
-            / "Python"
-            / "Python314"
-            / "site-packages"
-        )
-        if roaming_site_packages.exists():
-            sys.path.append(str(roaming_site_packages))
-        try:
-            from pykotor.resource.formats.tlk import read_tlk
-        except ImportError:
-            raise RuntimeError(
-                "PyKotor is required to read the installed KOTOR dialogue files."
-            ) from exception
-
-    with contextlib.redirect_stdout(io.StringIO()):
-        tlk = read_tlk(source.tlk_path)
-
-    if source.dlg_path is None:
-        return {
-            str(entry.voiceover).casefold(): clean_dialogue_text(entry.text)
-            for _, entry in tlk
-            if str(entry.voiceover).strip() and str(entry.text).strip()
-        }
-
-    try:
-        from pykotor.resource.generics.dlg import read_dlg
-    except ImportError as exception:
-        raise RuntimeError(
-            "PyKotor is required to read the installed KOTOR dialogue files."
-        ) from exception
-
-    with contextlib.redirect_stdout(io.StringIO()):
-        dlg = read_dlg(source.dlg_path)
-
-    mapping: dict[str, str] = {}
-    for node in dlg.all_entries():
-        voiceover = str(node.vo_resref).strip()
-        if not voiceover.casefold().startswith(source.voiceover_prefix.casefold()):
-            continue
-        stringref = int(node.text.stringref)
-        if stringref < 0:
-            continue
-        text = clean_dialogue_text(tlk.get(stringref).text)
-        if text:
-            mapping[voiceover.casefold()] = text
-    return mapping
+    if source.tlk_path is None:
+        raise ValueError(f"{source.name}: configure a transcript or an exact dialogue source.")
+    reader = source.dialogue_reader
+    if reader is None:
+        # Also support sources constructed directly by callers with a configured reader.
+        configured = vox_private.load_json(SOURCE_CONFIG, {}).get("dialogue_reader")
+        if configured:
+            reader = (vox_private.config_path(SOURCE_CONFIG).parent
+                      / Path(os.path.expandvars(configured)).expanduser())
+    if reader is None:
+        raise ValueError(f"{source.name}: configure a reader for the dialogue source.")
+    read_dialogue = runpy.run_path(str(reader))["read_dialogue"]
+    return read_dialogue(
+        source.tlk_path, source.dlg_path, source.voiceover_prefix, clean_dialogue_text
+    )
 
 
 def load_and_prepare_audio(path: Path) -> tuple[np.ndarray, float] | None:
@@ -290,11 +278,13 @@ def write_dataset(
         ),
         "source": {
             "audio_root": str(source.audio_root),
-            "tlk_path": str(source.tlk_path),
+            "tlk_path": str(source.tlk_path) if source.tlk_path else "",
             "dlg_path": str(source.dlg_path) if source.dlg_path else "",
         },
         "filter_stats": stats,
     }
+    if source.transcript is not None:
+        summary["source"]["transcript"] = str(source.transcript)
     (output_root / "summary.json").write_text(
         json.dumps(summary, indent=2),
         encoding="utf-8",
@@ -360,7 +350,7 @@ def write_training_config(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Prepare exact KOTOR dialogue/audio pairs for VoxCPM2 fine-tuning."
+        description="Prepare audio and transcripts for VoxCPM2 fine-tuning."
     )
     sources = default_sources()
     parser.add_argument("--voice", choices=tuple(sources), required=True)

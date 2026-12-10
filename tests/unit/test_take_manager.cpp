@@ -153,21 +153,21 @@ TEST_CASE("take manager exports selected takes as collision-safe MP3 files",
 
     const voxstudio::db::VoiceRepository voiceRepository;
     const voxstudio::db::VoiceRecord voice{
-        "voice_atton", "Atton", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
+        "voice_juno", "Juno Hale", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
     REQUIRE(voiceRepository.upsertVoice(projectRoot, voice).hasValue());
 
     const voxstudio::db::ScriptRepository scriptRepository;
-    auto line = scriptRepository.createPerformanceLine(projectRoot, "Atton", "voice_atton",
-                                                       "Pure pazaak. The table is ours.");
+    auto line = scriptRepository.createPerformanceLine(projectRoot, "Juno Hale", "voice_juno",
+                                                       "Clean sweep. The table is ours.");
     REQUIRE(line.hasValue());
 
     voxstudio::core::TakeManager manager;
     REQUIRE(manager
-                .saveVoxCpmTextTake(projectRoot, line.value().id, "voice_atton", sinePcm(),
+                .saveVoxCpmTextTake(projectRoot, line.value().id, "voice_juno", sinePcm(),
                                     "sarcastic", "storytelling")
                 .hasValue());
     REQUIRE(manager
-                .saveVoxCpmTextTake(projectRoot, line.value().id, "voice_atton", sinePcm(),
+                .saveVoxCpmTextTake(projectRoot, line.value().id, "voice_juno", sinePcm(),
                                     "natural", "standard")
                 .hasValue());
 
@@ -182,7 +182,7 @@ TEST_CASE("take manager exports selected takes as collision-safe MP3 files",
     for (std::size_t index = 0; index < exported.value().size(); ++index) {
         CAPTURE(exported.value()[index]);
         CHECK(exported.value()[index].extension() == ".mp3");
-        CHECK(exported.value()[index].filename().string().starts_with("Atton - Pure pazaak"));
+        CHECK(exported.value()[index].filename().string().starts_with("Juno Hale - Clean sweep"));
         CHECK(isMp3File(exported.value()[index]));
         CHECK(std::filesystem::file_size(exported.value()[index]) ==
               std::filesystem::file_size(projectRoot / takes.value()[index].filePath));
@@ -209,7 +209,7 @@ TEST_CASE("take manager converts legacy takes and rolls back failed batch export
     voxstudio::db::TakeRecord legacyTake;
     legacyTake.id = "old-take";
     legacyTake.filePath = "takes/legacy/old-take.opus";
-    legacyTake.characterName = "Kreia";
+    legacyTake.characterName = "Sela Quorin";
     legacyTake.lineText = "A lesson from the past.";
 
     voxstudio::core::TakeManager manager;
@@ -281,19 +281,19 @@ TEST_CASE("take manager labels VoxCPM2 performance takes", "[core][takes][voxcpm
 
     const voxstudio::db::VoiceRepository voiceRepository;
     const voxstudio::db::VoiceRecord voice{
-        "voice_carth", "Carth", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
+        "voice_rook", "Rook Varen", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
     REQUIRE(voiceRepository.upsertVoice(projectRoot, voice).hasValue());
 
     auto parsed = voxstudio::io::scripts::importScriptFile(fixturePath("scripts/sample.txt"));
     REQUIRE(parsed.hasValue());
     const voxstudio::db::ScriptRepository scriptRepository;
     auto imported =
-        scriptRepository.importScript(projectRoot, parsed.value(), {{"Alice", "voice_carth"}});
+        scriptRepository.importScript(projectRoot, parsed.value(), {{"Alice", "voice_rook"}});
     REQUIRE(imported.hasValue());
 
     voxstudio::core::TakeManager manager;
     auto savedTake = manager.saveVoxCpmTake(projectRoot, imported.value().lines.front().id,
-                                            "voice_carth", sinePcm());
+                                            "voice_rook", sinePcm());
 
     REQUIRE(savedTake.hasValue());
     CHECK(savedTake.value().take.source == "voxcpm2");
@@ -311,16 +311,16 @@ TEST_CASE("take manager stores VoxCPM2 text delivery tags", "[core][takes][voxcp
 
     const voxstudio::db::VoiceRepository voiceRepository;
     const voxstudio::db::VoiceRecord voice{
-        "voice_carth", "Carth", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
+        "voice_rook", "Rook Varen", "ivc", "{}", "{}", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"};
     REQUIRE(voiceRepository.upsertVoice(projectRoot, voice).hasValue());
 
     const voxstudio::db::ScriptRepository scriptRepository;
-    auto line = scriptRepository.createPerformanceLine(projectRoot, "Carth", "voice_carth",
-                                                       "The Rodian remembered Telos.");
+    auto line = scriptRepository.createPerformanceLine(projectRoot, "Rook Varen", "voice_rook",
+                                                       "Sela Quorin remembered Ostra.");
     REQUIRE(line.hasValue());
 
     voxstudio::core::TakeManager manager;
-    auto savedTake = manager.saveVoxCpmTextTake(projectRoot, line.value().id, "voice_carth",
+    auto savedTake = manager.saveVoxCpmTextTake(projectRoot, line.value().id, "voice_rook",
                                                 sinePcm(), "reflective", "storytelling");
 
     REQUIRE(savedTake.hasValue());
@@ -375,22 +375,22 @@ TEST_CASE("take manager stores Performance Mirror takes with character voice id"
 
     const voxstudio::db::VoiceRepository voiceRepository;
     const voxstudio::db::VoiceRecord voice{
-        "voice_atton",         "Atton", "local", "{}", "{}", "2026-01-01T00:00:00Z",
+        "voice_juno",         "Juno Hale", "local", "{}", "{}", "2026-01-01T00:00:00Z",
         "2026-01-01T00:00:00Z"};
     REQUIRE(voiceRepository.upsertVoice(projectRoot, voice).hasValue());
 
     const voxstudio::db::ScriptRepository scriptRepository;
-    auto line = scriptRepository.createPerformanceLine(projectRoot, "Atton", "voice_atton",
+    auto line = scriptRepository.createPerformanceLine(projectRoot, "Juno Hale", "voice_juno",
                                                        "Live mirror test");
     REQUIRE(line.hasValue());
 
     voxstudio::core::TakeManager manager;
     auto savedTake =
-        manager.savePerformanceMirrorTake(projectRoot, line.value().id, "voice_atton", sinePcm());
+        manager.savePerformanceMirrorTake(projectRoot, line.value().id, "voice_juno", sinePcm());
 
     REQUIRE(savedTake.hasValue());
     CHECK(savedTake.value().take.source == "performance_mirror");
-    CHECK(savedTake.value().take.voiceId == "voice_atton");
+    CHECK(savedTake.value().take.voiceId == "voice_juno");
     CHECK(savedTake.value().take.rvcModelId.empty());
     CHECK(savedTake.value().take.metadataJson.find("\"engine\":\"seed_vc\"") != std::string::npos);
 }

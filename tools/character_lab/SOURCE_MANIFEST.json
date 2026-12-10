@@ -1,385 +1,385 @@
 {
   "schemaVersion": 1,
   "captured": "2026-10-26",
-  "purpose": "Source-only recovery snapshot; no voices, trained weights, transcripts or private recipes",
-  "layout": "Paths relative to voice-lab root; preserve baodur-lab and characters as siblings",
+  "purpose": "Source-only character laboratory snapshot",
+  "layout": "Paths relative to character-lab root; preserve lab and characters as siblings",
   "files": [
     {
-      "path": "baodur-lab/build_corpus.py",
-      "bytes": 6113,
-      "sha256": "e7af8e189c44cfe263f4b947d9ba8216bb0dd07d611fcd2ad910cbdebc28827f",
+      "path": "characters/character.py",
+      "bytes": 2541,
+      "sha256": "e8bb07cf6bc623b7afca4627277edc260088794553d47fded63b5154101ef106",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/analyze.py",
-      "bytes": 31150,
-      "sha256": "63646b2f5e310dcac9a14e124f08d63845258c8445fd9dee105bae04e30d17f7",
+      "path": "lab/build_corpus.py",
+      "bytes": 6025,
+      "sha256": "47134bd9a6bce4a7f205213b35a2df6e93ca61c05a2bd2abad29de7d287dad0d",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/bible_facts.py",
-      "bytes": 16315,
-      "sha256": "a3cabd31df179e4e2036093357f4941ac78e7d750d6de4a9f2530bd250292f9b",
+      "path": "lab/delivery/analyze.py",
+      "bytes": 30923,
+      "sha256": "d36dcbacecd3e1b6198f37711944d4fec8b72b8f193cef4df0ab846c3f0d8c10",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/build_delivery_map.py",
-      "bytes": 50928,
-      "sha256": "4ecf867c6e451e9e3fe8e51d7348e4df7de45edd8c8419cc2818fdc76fd02874",
+      "path": "lab/delivery/bible_facts.py",
+      "bytes": 16232,
+      "sha256": "acd2cdbc7be99c2183a142f78b6455eec2617c3371b18724dc7aa02e84f0c40f",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/exclusions.py",
-      "bytes": 6400,
-      "sha256": "3a384b663d9ccdb69288f288a8ba035dbbe5bc7a1ab22d832a3fe5f5dac174f9",
+      "path": "lab/delivery/build_delivery_map.py",
+      "bytes": 50901,
+      "sha256": "728e2dceeea11521d8f82cf4bd71d1b0753e303281bdc93b3786b158420518d4",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/labcfg.py",
-      "bytes": 5245,
-      "sha256": "d7ae4cc52beb26656709a7663aa612bf298ed71cb16f57336dd47a78ca6c8965",
+      "path": "lab/delivery/exclusions.py",
+      "bytes": 6039,
+      "sha256": "f734c2c4e8bd9fb91b6a9221bb95c9215978e5005550496b6c82e59fd8ee997f",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/make_bible.py",
-      "bytes": 29145,
-      "sha256": "3fe2ec1289d39f2cddfeaa6f9861cd799b0f3a76efe4e7b76a7f436b7d635b14",
+      "path": "lab/delivery/labcfg.py",
+      "bytes": 4717,
+      "sha256": "9e4165396856b489394356f0e0060213ae970465f7b718ec34722877394a3849",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/make_takes_script.py",
-      "bytes": 4235,
-      "sha256": "dae72ed5f403fed8c365d952cada31bbdf88e00683313a69cc5e404701accaa9",
+      "path": "lab/delivery/make_bible.py",
+      "bytes": 29095,
+      "sha256": "babf1a33f642277afdb90e07e783932c439572768887bce521892b6233c2102f",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/probe_voxcpm.py",
-      "bytes": 24689,
-      "sha256": "4ddf3d5ff35ceff5cc6a1ec7c45bd091fc1a6ebcd2967c202f53794d4e3e81b2",
+      "path": "lab/delivery/make_takes_script.py",
+      "bytes": 4061,
+      "sha256": "0ae9885896d03dc870e477550cc3e45452b1f324533187ea92057a280f8c9827",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/resources.py",
+      "path": "lab/delivery/probe_voxcpm.py",
+      "bytes": 24284,
+      "sha256": "53ef183ae94561c1e9744b2c10da43101ddbfaba982274f62e8786f4e13536a8",
+      "syntax": true
+    },
+    {
+      "path": "lab/delivery/resources.py",
       "bytes": 5540,
       "sha256": "c231a13400d90b8765a8ad62332222c17fd9ddcecb59f819774bb76dac8e8847",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/score_delivery.py",
-      "bytes": 51579,
-      "sha256": "ec367f4e4822ea392f9d95f59ecafa2b186d2e386a8e782283a8d9984becb3de",
+      "path": "lab/delivery/score_delivery.py",
+      "bytes": 51260,
+      "sha256": "223dafaddd8103bfa1ae064108053beff940cf363cd977733d072a8d4625ddf6",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/speaker_check.py",
-      "bytes": 11942,
-      "sha256": "a1f1a89d473dfe4fe66d9de23b48082820356e45785d26facd5ad05ccee3c0de",
+      "path": "lab/delivery/speaker_check.py",
+      "bytes": 11951,
+      "sha256": "a07b3b355acade10d027314a0302c266fcfe4a96f747fe68a9a2b8b5e77897cf",
       "syntax": true
     },
     {
-      "path": "baodur-lab/delivery/validate.py",
-      "bytes": 19514,
-      "sha256": "762f426f294c9e83eca16da7ea56b4a12134798163fffe11d811a17a7295bd12",
+      "path": "lab/delivery/validate.py",
+      "bytes": 19218,
+      "sha256": "9b25fe92230f54c803000e75f5ac87c4ee5484373a856eaa3452c60211f10034",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/aggregate.py",
-      "bytes": 120578,
-      "sha256": "d66bab403c622028d6c3b8ec9f844fecfdaf2f7537dc55c632ece8bcac0ed7b0",
+      "path": "lab/eval/aggregate.py",
+      "bytes": 119994,
+      "sha256": "1c96648ac75d8ccfde36978dd92725e923916833601bf1595a4f0d219dc8d8f9",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/evalchar.py",
-      "bytes": 7360,
-      "sha256": "a42ecb74b558559d25d18ad0a806d218ba229f57c2a6af67f77d27e94829de5a",
+      "path": "lab/eval/evalchar.py",
+      "bytes": 7235,
+      "sha256": "95296aa863418b4f9808e57b950153e1f65704774ab6a470750ba80e9221742d",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/evalcommon.py",
-      "bytes": 48744,
-      "sha256": "2ed3f992764ded1ae3b52a179b3d646fac7e287dda28c0355479f698f2cd4147",
+      "path": "lab/eval/evalcommon.py",
+      "bytes": 47278,
+      "sha256": "d9de65d508bcdde9ae07fb223eee5f726c45dcbb33afb634de99f2881565e8e4",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/make_selftest.py",
-      "bytes": 31222,
-      "sha256": "114437301f23e1e29475b0a5c330ca61c26e75ded899f066ce505e41c5204cb5",
+      "path": "lab/eval/make_selftest.py",
+      "bytes": 30615,
+      "sha256": "8bb3cda8f8fba7f655b5fac683c2786e7fa0ffe372e01518ff7966509604cced",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_artifacts.py",
-      "bytes": 11381,
-      "sha256": "3b0a029eb5b5a5b7d5c6ae81957511e6d060ee5bc9bb3f5f7cdf37619a3dd32b",
+      "path": "lab/eval/metric_artifacts.py",
+      "bytes": 11054,
+      "sha256": "52ab45185d663c41410a8f1672cc9f71400f319ec7ad88602a6a43c4c23d1175",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_asr.py",
-      "bytes": 11452,
-      "sha256": "2dcb872b31579bb68bafe240e785c4d6839a0526ae43a3ca09d39c1151756906",
+      "path": "lab/eval/metric_asr.py",
+      "bytes": 11385,
+      "sha256": "ba4f41bd7faf366672e87d5739e0e7fa49c85f46090510b1c70302bcdacfce10",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_dnsmos.py",
-      "bytes": 6616,
-      "sha256": "64f424b3342cd32c817a60bfb2ca76d6f4a8e08043c8b9594b9511c5ce8cb1ea",
+      "path": "lab/eval/metric_dnsmos.py",
+      "bytes": 6615,
+      "sha256": "1a8101ea592b8712f745501e373ec2889e8f8691dd781bbb38d13373bee2d5ac",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_emotion.py",
-      "bytes": 19102,
-      "sha256": "436d6a45d2980ab2e00a0af1eb0c2ef7fe0ce71e01d48412ac17d96b56a8a89f",
+      "path": "lab/eval/metric_emotion.py",
+      "bytes": 19028,
+      "sha256": "aa8f1a84ea61d7e0b87322ced43664140ca1a6e9c4f77bd48f92753b69637680",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_prosody.py",
-      "bytes": 11721,
-      "sha256": "d7ee15952098bc9e95a8e9248c25b099531d3c6b30d8ae9f73fc184a9984ff03",
+      "path": "lab/eval/metric_prosody.py",
+      "bytes": 11346,
+      "sha256": "2fd9ae7cfeccb13a4f8263cfad66726391b5ed7407cc429e3696a94a507786cf",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_sv_eres2net.py",
-      "bytes": 3857,
-      "sha256": "4297139cd376ce77748ab699ce5e2609a5f283039dad623301ba665f4e9ff163",
+      "path": "lab/eval/metric_sv_eres2net.py",
+      "bytes": 3850,
+      "sha256": "4282b1a02c05a23b0e9364c48341328044f140b4cd3f35d5fee35f29de3e6bae",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_sv_resemblyzer.py",
+      "path": "lab/eval/metric_sv_resemblyzer.py",
       "bytes": 5244,
       "sha256": "a35ef463601b1229a47bca5c113bd2ef571cff0a8446fc073eb070c9a4b9ab21",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_sv_wavlm.py",
+      "path": "lab/eval/metric_sv_wavlm.py",
       "bytes": 3832,
       "sha256": "a89c58057114946bcdc8dc6e3a19c68c42ceef0f7bd14859ee217ab388fc39eb",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/metric_utmos.py",
-      "bytes": 12569,
-      "sha256": "9d7bd5bdaca3312dbd6e7d79a7d8f1af6cee1aaa3c0c8f3c1af29340a935c134",
+      "path": "lab/eval/metric_utmos.py",
+      "bytes": 12414,
+      "sha256": "40b752765f4101692a31f637a546b4f5840415614b36d94dfa1cf839a58073fe",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/provenance.py",
-      "bytes": 14442,
-      "sha256": "1a53a1be7e191b290184cf7025352185dcf16fcd1a97b3673ff225f0e4166435",
+      "path": "lab/eval/provenance.py",
+      "bytes": 14340,
+      "sha256": "8191160a27b461ebc23bd83a6f82f4a89902de1f2f21335d868a2d6d9eb0e13a",
       "syntax": true
     },
     {
-      "path": "baodur-lab/eval/run_eval.py",
-      "bytes": 40245,
-      "sha256": "3466e75cdf8dfd42b2686284c0f688a349c8930457386f30b27d7687aa669dfa",
+      "path": "lab/eval/run_eval.py",
+      "bytes": 39758,
+      "sha256": "334be5d11cccf9df2b80cb4a1b8ba38e1d0921bdf439f1d713c49e965f9f859f",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/export_dataset.py",
-      "bytes": 13751,
-      "sha256": "17a83835b33fa766a2c57bdefae3c1de6446c71e3cbe7af690c62ad81f3d71b0",
+      "path": "lab/gsv/export_dataset.py",
+      "bytes": 13390,
+      "sha256": "7dcaee310eadb822a2ffe7ce54d1acadcba6d1c11ecbf707d592abd5b6efcac9",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/freeze_selection.py",
-      "bytes": 4832,
-      "sha256": "0eb473f5d8e1ce52ae22b740c64655508583f55dba750e3d8f5a5760562e6122",
+      "path": "lab/gsv/freeze_selection.py",
+      "bytes": 4794,
+      "sha256": "41ac82c4ff9ba651726e0b824658a9b0e4531f67d41257d8e3063d386b54f73d",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/g2p_audit.py",
-      "bytes": 5983,
-      "sha256": "69aba6bd5bc44848cb374028fdc6115e9e7275414373a53d896aa5becdb02e38",
+      "path": "lab/gsv/g2p_audit.py",
+      "bytes": 5874,
+      "sha256": "9c398ca015d3ddd8b099a172f31c0be19da6a765459940f969a5807ff896c7d2",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/gsv_common.py",
-      "bytes": 45787,
-      "sha256": "45dc19dcb520752ae09cb227f0a787babef6a8fdded2637c3ee27bf452c68989",
+      "path": "lab/gsv/gsv_common.py",
+      "bytes": 44090,
+      "sha256": "d5dfbfc7c65ba66cf74f2fc6633624e46cce07c2f04bceda0c1ab606375afc9c",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/gsv_run_step.py",
+      "path": "lab/gsv/gsv_run_step.py",
       "bytes": 3113,
       "sha256": "c6cb03fb2a4f6b60a7d3f881f1ee0c60704471e8c1aaf435eb97588296df9922",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/gsv_s1_train.py",
+      "path": "lab/gsv/gsv_s1_train.py",
       "bytes": 4153,
       "sha256": "aa72795e60895716ca9ffafc3f9132291555e7a3c7a01b5a9037f80bc5897d79",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/gsv_s2_train.py",
+      "path": "lab/gsv/gsv_s2_train.py",
       "bytes": 6614,
       "sha256": "86934972ccfb08c5d27793f2c3f1841589c6f6c0ba401931cff4814ba427c6e9",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/infer.py",
-      "bytes": 50659,
-      "sha256": "4ce67b6a26e311637d4a207c2b6f8be71287c237516f9721492f72779a8da433",
+      "path": "lab/gsv/infer.py",
+      "bytes": 50565,
+      "sha256": "cc9dccadd383fe845db183a12da14c979274d81e88ef9d947d9480b6c762d0ef",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/prepare.py",
-      "bytes": 18394,
-      "sha256": "b646d44706995d7b3db4d8f6c6281af0de87ec3906e3a6f8bdc5acdfcd957e04",
+      "path": "lab/gsv/prepare.py",
+      "bytes": 18127,
+      "sha256": "2c7bc516bdc2a7256e9baa60d670c4c64997b98e508f09be5d8853bbd77db8fb",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/text_check.py",
-      "bytes": 5553,
-      "sha256": "79172c7f9b6f9771051256f8864447a1e6d8eaa8c9e167586db6a73ce833a400",
+      "path": "lab/gsv/text_check.py",
+      "bytes": 5457,
+      "sha256": "64f6fb9f51f08b0dd09450d8276995cdbde896e049d618f1445eb54f8bdedbdb",
       "syntax": true
     },
     {
-      "path": "baodur-lab/gsv/train.py",
-      "bytes": 30467,
-      "sha256": "77912c94d812ee155e51972b5450af07c7dcea04f5ba19905de0c634e0bc4c39",
+      "path": "lab/gsv/train.py",
+      "bytes": 30141,
+      "sha256": "eb0d161700785daf0a963d0a43cfcbc02a31cbb60c7f20fd311864b3a75981ef",
       "syntax": true
     },
     {
-      "path": "baodur-lab/indextts/common.py",
-      "bytes": 39377,
-      "sha256": "200c3c2160badce568a2c309e1ba2d510d48a57c03d420ea0bd3469e8b8fcaf2",
+      "path": "lab/indextts/common.py",
+      "bytes": 38523,
+      "sha256": "8bb31d43598cef09a1ea5a590fae9a1cbcedac256c49ae95daf30b6477ec0dd2",
       "syntax": true
     },
     {
-      "path": "baodur-lab/indextts/render.py",
-      "bytes": 43829,
-      "sha256": "56f930ac4ecf8a8d84b29287c372c7c7cb846505fbab4519018b3368c135ce87",
+      "path": "lab/indextts/render.py",
+      "bytes": 43207,
+      "sha256": "19e1942ebe556bf9e30ab731140f848d100dddb25b93d13dbb9fb2f0eb6019a8",
       "syntax": true
     },
     {
-      "path": "baodur-lab/indextts/smoke_cpu.py",
-      "bytes": 28838,
-      "sha256": "20e4406533a7187b90e9f2cd79894e6aa5991224a46ca7cd1f1140888f3621c8",
+      "path": "lab/indextts/smoke_cpu.py",
+      "bytes": 28734,
+      "sha256": "b5bc49908196753832be906c8acae4b5a5f2f028d89ce6e915d125eb7341231e",
       "syntax": true
     },
     {
-      "path": "baodur-lab/restore.py",
-      "bytes": 2817,
-      "sha256": "cf417535eb006dac2ee21816624b55232bc28fa7a36c660d50f7f29dee940ef2",
+      "path": "lab/restore.py",
+      "bytes": 2896,
+      "sha256": "e4a4050d759730c38162e461dcbda7006fad8eecb6c5b0bc546f11e93d414209",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/asr_helper.py",
-      "bytes": 6067,
-      "sha256": "f5c46ee4d4184f90a4b31b2c2a7ba4729025670169be80b7dce7fc4953a68883",
+      "path": "lab/seedvc/asr_helper.py",
+      "bytes": 5619,
+      "sha256": "88fb6b5273c8b063277286db001a1556aa94ea5f4eabd72eba03e099b4d45e4d",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/check_offline.py",
-      "bytes": 8834,
-      "sha256": "42e214495c2d7644ab3d42548e2ca6d3d720c1a458072ca637cf50922341adcb",
+      "path": "lab/seedvc/check_offline.py",
+      "bytes": 8815,
+      "sha256": "01ebb5339cbefbf2d8763646a4986bdc962049123190b76d6663c7d6a61fe330",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/common.py",
-      "bytes": 34285,
-      "sha256": "318c5d7d7ef534155d36f8f87d6be095b93d65a497121a538bb7292428abb525",
+      "path": "lab/seedvc/common.py",
+      "bytes": 32980,
+      "sha256": "2033fff25fba89670eac9bae432cda7c207d4be88314df59a28ab612e6b9e1fd",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/convert.py",
-      "bytes": 37745,
-      "sha256": "227c22ddab5f98e2e1a5aa2ef6574ec6b4d242f46a17adbc5a738fdc4555c4cf",
+      "path": "lab/seedvc/convert.py",
+      "bytes": 37112,
+      "sha256": "ceb9e466ba756c08af6debcdcc23ce0c521c2bfd84838763dc1d6b20c26f47e5",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/pairs.py",
-      "bytes": 6825,
-      "sha256": "9279b19baff0aa9e9983acb6af4c25d12454eb38693e9f3b1de5fa0999d8eba9",
+      "path": "lab/seedvc/pairs.py",
+      "bytes": 6799,
+      "sha256": "022953dc856c521bb6f19c1ed72d0e6ed0aad97d657990c9e2c567adb6ecb1d4",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/prepare.py",
-      "bytes": 18434,
-      "sha256": "10048d7cbd31ea6d40b59d6d736b35c2b7c53d862264816f42c4b0c46797eb07",
+      "path": "lab/seedvc/prepare.py",
+      "bytes": 17204,
+      "sha256": "fea430052c3aacce9d05b2cd39e2dba646567f4d65aa4312106c885e6858b2b4",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/selftest.py",
-      "bytes": 55637,
-      "sha256": "b08c75d857d64e155e3de389838dd8acbb8b2be079b1e48e9432ef85749060dd",
+      "path": "lab/seedvc/selftest.py",
+      "bytes": 55299,
+      "sha256": "146c446b0bfa18956c40ca58ad618012e89cb18924ffebfd65b45deea734989a",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/svc_core.py",
+      "path": "lab/seedvc/svc_core.py",
       "bytes": 8270,
       "sha256": "bd96bca41b510288521bf0d8d3f09d934352f3d2bc25f3fdbb1f9d43739902ac",
       "syntax": true
     },
     {
-      "path": "baodur-lab/seedvc/train.py",
-      "bytes": 38234,
-      "sha256": "deb6c4e77c410c6b9b7b309f84622eff0e55c00d706a18781d2ebf1f6294c9af",
+      "path": "lab/seedvc/train.py",
+      "bytes": 37975,
+      "sha256": "bfe8a93c0f2d481772843c18ae5b35945bdc65e45073f1803a59fe697c0b9fe0",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/build_ab_spec.py",
-      "bytes": 5126,
-      "sha256": "273c7b8e84da17060793698064d9a9f303a9ec187f9aee5118f1ed6070b8433e",
+      "path": "lab/voxcpm/build_ab_spec.py",
+      "bytes": 5209,
+      "sha256": "68996174cb4dfd6ad55262c2bc32c245aa570a3ff403f22d16f2182b4e5ac824",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/build_manifest.py",
-      "bytes": 40492,
-      "sha256": "517ba7cb37e6d60c3dd13b6cf64725a8fee9d3f61bd02bd94ac0f4738bb1b248",
+      "path": "lab/voxcpm/build_manifest.py",
+      "bytes": 39094,
+      "sha256": "3768ec1a6d622188084620d5b2c7882ec83c6029efbee5286c59aff170c0c598",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/check_config.py",
-      "bytes": 33783,
-      "sha256": "469d7495e7089f931bbfd5f4a6c26d2c28ea302bed65241dbdf8547d1a09e464",
+      "path": "lab/voxcpm/check_config.py",
+      "bytes": 33596,
+      "sha256": "b16cd386b42eb830ea9bd2fc92a7986c5342b75dc43094c4b4a705a70ec895d0",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/common.py",
-      "bytes": 39449,
-      "sha256": "50a5bea56288b8ca81c67ae31970f9f09ac41fe75c0970e3e7c72470dbbc23b8",
+      "path": "lab/voxcpm/common.py",
+      "bytes": 38462,
+      "sha256": "98ff4e4bf184ed9ead9f4258f73008e50399de47c53610a0392ad6f453e4758d",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/make_ab_pack.py",
-      "bytes": 9979,
-      "sha256": "7951da32ed3f108fdc89ea10b366ccc404de133c0efe6c3d8d7853f7875946ae",
+      "path": "lab/voxcpm/make_ab_pack.py",
+      "bytes": 10494,
+      "sha256": "07a8fca58396e5106304cffc08d602b3fde6d4b7c1cd2c29dec7440eedc578f9",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/render.py",
-      "bytes": 55780,
-      "sha256": "989459b25432eca34e4e011df8ecc0f7e492ea0b649b50e88c52c8a95a0bd51d",
+      "path": "lab/voxcpm/render.py",
+      "bytes": 54826,
+      "sha256": "9eb4d3f579e06302f0c50c7ef126403311186998e076915ad344fe52d407d803",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/render_lowmem.py",
+      "path": "lab/voxcpm/render_lowmem.py",
       "bytes": 8695,
       "sha256": "e17c066925a1d37f892e02c601cc92fbdaa856674447a0298e31990acf9e4779",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/select_checkpoint.py",
-      "bytes": 26676,
-      "sha256": "af5ba36790c8b842ae9b769c3501545fa68bc2db03d63f1f37182c996188b2e1",
+      "path": "lab/voxcpm/select_checkpoint.py",
+      "bytes": 26558,
+      "sha256": "092bb2f24b5ca6ed110e78cb54ba1d8385d7b013c78c16c0d593098aa5be911f",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/sweep_report.py",
-      "bytes": 8230,
-      "sha256": "c222393fbb7dad0c815955ba062cc959b3750f86252dace6c379b7126d1b1462",
+      "path": "lab/voxcpm/sweep_report.py",
+      "bytes": 8598,
+      "sha256": "abf64b754774e81c69384bbda9ff0020b116127e9ec66980f2a449cc22a2c887",
       "syntax": true
     },
     {
-      "path": "baodur-lab/voxcpm/train_lora_v2.py",
-      "bytes": 39028,
-      "sha256": "4aa215347ecca1726610d48c1b493e252a19608ecae0017b37826a64b4d8f61c",
-      "syntax": true
-    },
-    {
-      "path": "characters/character.py",
-      "bytes": 1182,
-      "sha256": "1fb43a807f894e9fd25661320c0cc002b305bda6c8681d2922c8b347043ce6b4",
+      "path": "lab/voxcpm/train_lora_v2.py",
+      "bytes": 38649,
+      "sha256": "110bdaae72bb2b157d663a06dffe3a26d80dc767ad3c0816e17698242ceeadb0",
       "syntax": true
     }
   ]

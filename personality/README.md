@@ -46,9 +46,9 @@ own or have permission to use.
 ## Directing new lines
 
 ```powershell
-python -m vox_personality suggest mira "You touched the manifold, didn't you?"
-python -m vox_personality typical mira --n 6
-python -m vox_personality plan mira examples/lines.example.json
+python -m vox_personality suggest juno "You touched the manifold, didn't you?"
+python -m vox_personality typical juno --n 6
+python -m vox_personality plan juno examples/lines.example.json
 python -m vox_personality pick scores.json --mos-floor 2.57
 ```
 

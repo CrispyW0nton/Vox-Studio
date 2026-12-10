@@ -27,8 +27,8 @@ class CharacterRvcTrainingToolTests(unittest.TestCase):
 
     def test_safe_identifier_rejects_paths(self):
         self.assertEqual(
-            "atton_rvc_character",
-            self.tool.safe_identifier("atton_rvc_character", "Model id"),
+            "rook_rvc_character",
+            self.tool.safe_identifier("rook_rvc_character", "Model id"),
         )
         with self.assertRaises(ValueError):
             self.tool.safe_identifier("../outside", "Model id")
@@ -43,14 +43,14 @@ class CharacterRvcTrainingToolTests(unittest.TestCase):
             first.write_bytes(b"first")
             second.write_bytes(b"second")
             training_root = root / "training"
-            stale_root = training_root / "atton"
+            stale_root = training_root / "rook"
             stale_root.mkdir(parents=True)
             (stale_root / "line_0003.wav").write_bytes(b"stale")
 
             dataset = self.tool.prepare_training_sources(
                 {"selected_sources": [str(first), str(second)]},
                 training_root,
-                "atton",
+                "rook",
             )
 
             self.assertEqual(b"first", (dataset / "line_0001.wav").read_bytes())

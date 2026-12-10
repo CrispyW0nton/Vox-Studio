@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import json
+import os
 import sys
+import tempfile
 import unittest
 
 from pathlib import Path
+from unittest.mock import patch
 
 
 SIDECAR_ROOT = Path(__file__).resolve().parents[2] / "third_party" / "voxcpm_sidecar"
@@ -17,9 +21,12 @@ from vox_delivery import (  # noqa: E402
     delivery_distance,
     detect_delivery,
     load_pronunciations,
+    load_sidecar_pronunciations,
     specialize_delivery,
     text_delivery_target,
 )
+
+from vox_sidecar_config import private_dir  # noqa: E402
 
 
 class DeliveryDetectionTests(unittest.TestCase):
@@ -247,240 +254,268 @@ class CharacterDeliveryTests(unittest.TestCase):
         "terminal_pitch_delta": -1.0,
     }
 
-    def carth_delivery(self, text: str):
+    def setUp(self) -> None:
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.private = Path(directory)
+        self.enterContext(patch.dict(os.environ, {"VOX_PRIVATE_DIR": directory}))
+
+    def rook_delivery(self, text: str) -> DeliveryReading:
         reading = detect_delivery(self.FEATURES, text)
-        return specialize_delivery("carth", reading, self.FEATURES, text)
+        return specialize_delivery("ROOK", reading, self.FEATURES, text)
 
-    def test_maps_wren_discovery_to_private_warmth(self) -> None:
-        reading = detect_delivery(
-            self.FEATURES,
-            "Oh, now you have found a good one.",
-        )
+    def test_maps_sela_discovery_to_private_warmth(self) -> None:
+        text = "Now that is a good find."
+        reading = detect_delivery(self.FEATURES, text)
 
-        specialized = specialize_delivery(
-            "wren",
-            reading,
-            self.FEATURES,
-            "Oh, now you have found a good one.",
-        )
+        specialized = specialize_delivery("sela", reading, self.FEATURES, text)
 
         self.assertEqual(specialized.label, "warm")
         self.assertIn("private delight", specialized.instruction)
 
-    def test_maps_wren_history_to_intimate_reflection(self) -> None:
-        text = "Long before Rome, when cities themselves were new, there was Uruk."
+    def test_maps_sela_history_to_intimate_reflection(self) -> None:
+        text = "Before the first beacon, ships had to navigate by sound."
         reading = detect_delivery(self.FEATURES, text)
 
-        specialized = specialize_delivery(
-            "wren",
-            reading,
-            self.FEATURES,
-            text,
-        )
+        specialized = specialize_delivery("sela", reading, self.FEATURES, text)
 
         self.assertEqual(specialized.label, "reflective")
-        self.assertIn("one child", specialized.instruction)
-        self.assertIn("editorially decisive", specialized.instruction)
+        self.assertIn("one listener", specialized.instruction)
+        self.assertIn("final place name clear", specialized.instruction)
 
-    def test_maps_charlie_question_to_unperformed_curiosity(self) -> None:
-        text = "So what happened to him?"
+    def test_maps_juno_question_to_quiet_curiosity(self) -> None:
+        text = "So what happened to the relay?"
         reading = detect_delivery(self.FEATURES, text)
 
-        specialized = specialize_delivery(
-            "charlie",
-            reading,
-            self.FEATURES,
-            text,
-        )
+        specialized = specialize_delivery("juno", reading, self.FEATURES, text)
 
         self.assertEqual(specialized.label, "questioning")
-        self.assertIn("thought forms just before the words", specialized.instruction)
-        self.assertIn("avoiding sing-song child acting", specialized.instruction)
+        self.assertIn("thought form just before the words", specialized.instruction)
+        self.assertIn("without a forced upward ending", specialized.instruction)
 
-    def test_maps_charlie_wonder_to_focused_attention(self) -> None:
-        text = "Look. Uruk was a real city."
+    def test_maps_juno_wonder_to_focused_attention(self) -> None:
+        text = "Look at the lights. The relay is running again."
         reading = detect_delivery(self.FEATURES, text)
 
-        specialized = specialize_delivery(
-            "charlie",
-            reading,
-            self.FEATURES,
-            text,
-        )
+        specialized = specialize_delivery("juno", reading, self.FEATURES, text)
 
         self.assertEqual(specialized.label, "warm")
         self.assertIn("focused attention", specialized.instruction)
 
-    def test_maps_carth_sarcasm_to_dry_wry_skepticism(self) -> None:
-        reading = self.carth_delivery(
-            "So it's a popularity contest, basically? Wonderful."
-        )
+    def test_maps_rook_sarcasm_to_dry_wry_skepticism(self) -> None:
+        reading = self.rook_delivery("So they put the relay underwater? Wonderful.")
 
         self.assertEqual(reading.label, "wry")
         self.assertIn("rather than playful", reading.instruction)
 
-    def test_keeps_carth_concern_distinct_from_sarcasm(self) -> None:
-        reading = self.carth_delivery(
-            (
-                "Are you sure about this? I want to get Bastila back, "
-                "but what if they find out?"
-            )
-        )
+    def test_keeps_rook_concern_distinct_from_sarcasm(self) -> None:
+        reading = self.rook_delivery("Are you sure about this? What if Juno is inside?")
 
         self.assertEqual(reading.label, "guarded")
         self.assertIn("without turning the question into sarcasm", reading.instruction)
 
-    def test_maps_carth_guarded_distrust(self) -> None:
+    def test_maps_rook_guarded_distrust(self) -> None:
         reading = specialize_delivery(
-            "carth",
+            "rook",
             DeliveryReading("reflective", "", 0.5, 0.5, 0.5),
             self.FEATURES,
-            "I've seen an evasion or two in my time, enough to know when I hear it."
+            "That sounded like evasion to me.",
         )
 
         self.assertEqual(reading.label, "guarded")
 
-    def test_maps_carth_contained_grief(self) -> None:
-        reading = self.carth_delivery(
-            "My family was destroyed that day and my wife died in the bombardment."
-        )
+    def test_maps_rook_contained_grief(self) -> None:
+        reading = self.rook_delivery("My family used to wait for me on this pier.")
 
         self.assertEqual(reading.label, "wounded")
 
-    def test_maps_carth_understated_warmth(self) -> None:
+    def test_matches_either_feature_bound_for_grief(self) -> None:
+        reading = DeliveryReading("neutral", "", 0.5, 0.7, 0.7)
+        text = "My family used to wait for me on this pier."
+        features = {**self.FEATURES, "energy_slope_db": 2.1}
+
+        self.assertIs(specialize_delivery("rook", reading, features, text), reading)
+        self.assertEqual(
+            specialize_delivery("rook", reading, {**features, "pause_ratio": 0.10}, text).label,
+            "wounded",
+        )
+
+    def test_maps_rook_understated_warmth(self) -> None:
         reading = specialize_delivery(
-            "carth",
+            "rook",
             DeliveryReading("emphatic", "", 0.5, 0.7, 0.7),
             {**self.FEATURES, "energy_slope_db": 6.8},
-            "I'm proud of you. Not everyone could have done that."
+            "I'm proud of you. The relay is still working.",
         )
 
         self.assertEqual(reading.label, "warm")
 
-    def test_maps_carth_moral_disapproval(self) -> None:
-        reading = self.carth_delivery(
-            "This isn't right. We should be helping people, not hurting them."
-        )
+    def test_maps_rook_moral_disapproval(self) -> None:
+        reading = self.rook_delivery("This isn't right. They earned a safe landing.")
 
         self.assertEqual(reading.label, "disapproving")
 
-    def test_maps_carth_protective_resolve(self) -> None:
-        reading = self.carth_delivery(
-            "We have to rescue Bastila and stop them before they escape."
-        )
+    def test_maps_rook_protective_resolve(self) -> None:
+        reading = self.rook_delivery("We have to rescue Sela before the tide turns.")
 
         self.assertEqual(reading.label, "resolute")
 
-    def test_does_not_apply_carth_palette_to_other_profiles(self) -> None:
-        reading = detect_delivery(self.FEATURES, "We have to rescue Bastila.")
+    def test_does_not_apply_rook_palette_to_other_profiles(self) -> None:
+        text = "We have to rescue Sela."
+        reading = detect_delivery(self.FEATURES, text)
 
-        specialized = specialize_delivery(
-            "atton",
-            reading,
-            self.FEATURES,
-            "We have to rescue Bastila.",
+        self.assertIs(specialize_delivery("juno", reading, self.FEATURES, text), reading)
+
+    def test_private_rules_replace_bundled_rules_and_preserve_reading_values(self) -> None:
+        (self.private / "delivery_rules.json").write_text(
+            json.dumps({
+                "rook": [
+                    {"label": "calm", "instruction": "Steady the pace.", "when": [
+                        {"pattern": r"\bsteady now\b"},
+                    ]},
+                    {"label": "warm", "instruction": "Let relief show.", "when": [
+                        {"pattern": r"\bsteady now\b"},
+                    ]},
+                ],
+            }),
+            encoding="utf-8",
         )
+        reading = DeliveryReading("neutral", "Original", 0.4, 0.3, 0.2)
 
-        self.assertEqual(specialized, reading)
+        self.assertEqual(
+            specialize_delivery("rook", reading, self.FEATURES, "Steady   now."),
+            DeliveryReading("calm", "Steady the pace.", 0.4, 0.3, 0.2),
+        )
+        self.assertIs(
+            specialize_delivery("rook", reading, self.FEATURES, "Wonderful."),
+            reading,
+        )
 
 
 class PronunciationTests(unittest.TestCase):
-    def test_builds_unique_game_vocabulary_for_transcription(self) -> None:
+    def test_private_dir_uses_override_then_local_app_data(self) -> None:
+        local_app_data = SIDECAR_ROOT / "local-app-data"
+        with patch.dict(os.environ, {"VOX_PRIVATE_DIR": "", "LOCALAPPDATA": str(local_app_data)}):
+            self.assertEqual(private_dir(), local_app_data / "VoxStudio" / "private")
+        override = SIDECAR_ROOT / "other-private"
+        with patch.dict(os.environ, {"VOX_PRIVATE_DIR": str(override)}):
+            self.assertEqual(private_dir(), override)
+
+    def test_private_lexicon_overrides_case_insensitive_terms_and_adds_hotwords(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "pronunciations.json").write_text(
+                json.dumps({
+                    "entries": [
+                        {"term": "HARROW STATION", "spoken": "Harr-oh Stay-shun"},
+                        {
+                            "term": "Relay Nine",
+                            "spoken": "Ree-lay Nine",
+                            "aliases": ["Ostrah", "Beacon Run"],
+                        },
+                    ],
+                    "transcription_hotwords": ["Dock Union"],
+                }),
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {"VOX_PRIVATE_DIR": directory}):
+                entries, context = load_sidecar_pronunciations()
+
+        result = apply_pronunciations("Juno Hale left Harrow Station for Relay Nine.", entries)
+        self.assertEqual(result.text, "Joo-no Hail left Harr-oh Stay-shun for Ree-lay Nine.")
+        self.assertTrue(
+            build_transcription_hotwords(entries, context).startswith("Dock Union HARROW STATION ")
+        )
+        self.assertEqual(
+            canonicalize_transcription("Ostrah, Beacon Run, Ostra.", entries),
+            "Relay Nine, Relay Nine, Ostra.",
+        )
+        self.assertEqual(sum(entry.term.casefold() == "harrow station" for entry in entries), 1)
+
+    def test_builds_unique_vocabulary_for_transcription(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
 
-        hotwords = build_transcription_hotwords(
-            entries,
-            ("Star Wars", "Ebon Hawk", "carth"),
-        )
+        hotwords = build_transcription_hotwords(entries, ("Dock Union", "Ostra", "juno hale"))
 
-        self.assertIn("Star Wars", hotwords)
-        self.assertIn("Ebon Hawk", hotwords)
-        self.assertIn("Carth", hotwords)
-        self.assertIn("Bao-Dur", hotwords)
-        self.assertIn("Nar Shaddaa", hotwords)
-        self.assertEqual(hotwords.casefold().count("carth"), 1)
-        self.assertNotIn("Karth", hotwords)
-        self.assertNotIn("Bao Dur", hotwords)
+        self.assertTrue(hotwords.startswith("Dock Union "))
+        self.assertIn("Ostra", hotwords)
+        self.assertIn("Juno Hale", hotwords)
+        self.assertIn("Sela Quorin", hotwords)
+        self.assertIn("Harrow Station", hotwords)
+        self.assertEqual(hotwords.casefold().count("juno hale"), 1)
+        self.assertNotIn("Juneau Hale", hotwords)
+        self.assertNotIn("Sela Korin", hotwords)
 
     def test_canonicalizes_known_asr_variants_only(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
 
         result = canonicalize_transcription(
-            "Karth met Bao Dur on Tilos beside the carton.",
+            "Juneau Hale met Sela Korin on Ostrah beside the carton.",
             entries,
         )
 
-        self.assertEqual(
-            result,
-            "Carth met Bao-Dur on Telos beside the carton.",
-        )
+        self.assertEqual(result, "Juno Hale met Sela Quorin on Ostra beside the carton.")
 
-    def test_applies_longest_game_terms_without_changing_display_text(self) -> None:
+    def test_applies_longest_terms_without_changing_display_text(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
-        original = "Bao-Dur met Carth on Telos before leaving for Nar Shaddaa."
+        original = "Sela Quorin met Juno Hale on Ostra before leaving for Harrow Station."
 
         result = apply_pronunciations(original, entries)
 
         self.assertEqual(
             result.text,
-            "Bae-oh Dure met Karth on TEE-los before leaving for Narr Sha-Da.",
+            "Say-lah Kor-in met Joo-no Hail on OSS-truh before leaving for Hah-row Station.",
         )
-        self.assertEqual(
-            result.matched_terms,
-            ("Nar Shaddaa", "Bao-Dur", "Telos", "Carth"),
-        )
+        self.assertEqual(result.matched_terms, ("Harrow Station", "Juno Hale", "Sela Quorin", "Ostra"))
         self.assertEqual(
             original,
-            "Bao-Dur met Carth on Telos before leaving for Nar Shaddaa.",
+            "Sela Quorin met Juno Hale on Ostra before leaving for Harrow Station.",
         )
 
-    def test_applies_rodian_pronunciation_without_changing_display_text(self) -> None:
+    def test_pronounces_a_character_and_place_without_changing_display_text(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
-        original = "The Rodian returned to Telos."
+        original = "Rook Varen returned to Harrow Station."
 
         result = apply_pronunciations(original, entries)
 
-        self.assertEqual(result.text, "The Rode-ian returned to TEE-los.")
-        self.assertEqual(result.matched_terms, ("Telos", "Rodian"))
-        self.assertEqual(original, "The Rodian returned to Telos.")
+        self.assertEqual(result.text, "Rook Vair-en returned to Hah-row Station.")
+        self.assertEqual(result.matched_terms, ("Harrow Station", "Rook Varen"))
+        self.assertEqual(original, "Rook Varen returned to Harrow Station.")
 
-    def test_applies_story_game_terms_for_pazaak_scene(self) -> None:
+    def test_applies_story_terms_and_preserves_guides_and_aliases(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
 
         result = apply_pronunciations(
-            "The Rodian called pazaak a Sabacc game while a Gamorrean watched.",
+            "Rook called cairnfall a Beacon Run game while a Fennari watched.",
             entries,
         )
 
-        self.assertIn("puh Zack", result.text)
-        self.assertIn("sah back", result.text)
-        self.assertIn("ga-maw-ree-uhn", result.text)
-        self.assertIn("Pazaak", result.matched_terms)
-        self.assertIn("Sabacc", result.matched_terms)
-        self.assertIn("Gamorrean", result.matched_terms)
+        self.assertIn("Kairn fall", result.text)
+        self.assertIn("Bee-con Run", result.text)
+        self.assertIn("feh-NAH-ree", result.text)
+        self.assertIn("Cairnfall", result.matched_terms)
+        self.assertIn("Beacon Run", result.matched_terms)
+        self.assertIn("Fennari", result.matched_terms)
 
-        pazaak = next(entry for entry in entries if entry.term == "Pazaak")
-        self.assertEqual(pazaak.guide, "puh-ZACK")
-        self.assertIn("Pazak", pazaak.aliases)
+        cairnfall = next(entry for entry in entries if entry.term == "Cairnfall")
+        self.assertEqual(cairnfall.guide, "KAIRN-fall")
+        self.assertIn("Cairn Fall", cairnfall.aliases)
 
-        sabacc = next(entry for entry in entries if entry.term == "Sabacc")
-        self.assertEqual(sabacc.guide, "sah-BAK")
+        beacon_run = next(entry for entry in entries if entry.term == "Beacon Run")
+        self.assertEqual(beacon_run.guide, "BEE-con run")
 
-    def test_applies_plural_gamorrean_pronunciation(self) -> None:
+    def test_applies_plural_pronunciation(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
 
-        result = apply_pronunciations("Two Gamorreans entered.", entries)
+        result = apply_pronunciations("Two Fennaris entered.", entries)
 
-        self.assertEqual(result.text, "Two ga-maw-ree-uhns entered.")
-        self.assertEqual(result.matched_terms, ("Gamorreans",))
+        self.assertEqual(result.text, "Two feh-NAH-reez entered.")
+        self.assertEqual(result.matched_terms, ("Fennaris",))
 
     def test_does_not_replace_inside_unrelated_words(self) -> None:
         entries = load_pronunciations(SIDECAR_ROOT / "pronunciations.json")
-        result = apply_pronunciations("The carton is open.", entries)
+        result = apply_pronunciations("The Ostrahedron is open.", entries)
 
-        self.assertEqual(result.text, "The carton is open.")
+        self.assertEqual(result.text, "The Ostrahedron is open.")
         self.assertEqual(result.matched_terms, ())
-
 
 if __name__ == "__main__":
     unittest.main()

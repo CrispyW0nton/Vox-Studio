@@ -45,24 +45,28 @@ does not install model weights or establish that an audition sounds convincing.
 
 ## Restore the character-lab tools
 
-Verify the source manifest with the test above. Into a **new, empty** recovery
-directory, copy `tools/character_lab/baodur-lab` and
-`tools/character_lab/characters` as sibling folders. The directory should become
-the external `voice-lab` root. Keep that layout: the shared tools import each
-other using their relative locations. Do not copy over a surviving lab.
+Verify the source manifest with the test above. In `tools/character_lab/`,
+locate the shared worker folder containing `build_corpus.py` and the
+`characters` folder. Copy both as siblings into a new, empty external
+`voice-lab` root. Preserve the relative layout for the shared imports.
+Make `tools/vox_private.py` importable in the worker's Python environment,
+for example by adding the repository's `tools` directory to `PYTHONPATH`.
 
 Set `labRoot` and `voicesRoot` in
 `%LOCALAPPDATA%/VoxStudio/voice_lab.json` to the restored external lab and private
-voice-data directories. The character loader reads private
-`characters/<slug>.json` files, whose `lab`, `source_audio` and `exact_manifest`
-paths must point to their restored data. Restore each character's corpus,
-delivery/content, recipes, selections and trained checkpoints separately.
+voice-data directories. Set `VOX_PRIVATE_DIR` if using a location other than
+`%LOCALAPPDATA%/VoxStudio/private`. Restore private `<slug>.json` files under
+`tools/character_lab/characters/` in the private directory. Update their
+`lab`, `source_audio` and `exact_manifest` paths to point to the restored
+data. Restore each character's corpus, delivery and content analysis, recipes,
+selections and trained checkpoints separately. See the
+[private configuration reference](../README.md#your-characters-stay-private).
 
-For rebuilding a training configuration, copy
-`baodur-lab/voxcpm/train_lora_v2.example.yaml` to `train_lora_v2.yaml` and replace
-its model path. The manifest builder supplies the dataset and output paths.
-The example records settings only; it contains no character data or training
-approval. Existing manifest/config/speaker-screening checks still apply.
+To rebuild a training configuration, find
+`voxcpm/train_lora_v2.example.yaml` inside the shared worker folder. Copy it
+to `train_lora_v2.yaml` and set the model path. The manifest builder supplies
+the dataset and output paths. Use the manifest, configuration and speaker
+screening checks before starting a training run.
 
 ## Restore the emotion engine and local runtimes
 
@@ -104,6 +108,8 @@ Keep an encrypted backup on storage independent of this machine of:
 - The external lab's private character configuration and recipe data, plus
   the directory configured as `voicesRoot`, including selected checkpoints,
   mastering and selection records.
+- The private JSON files and any private tools in the directory selected by
+  `VOX_PRIVATE_DIR` or its default.
 - Authorized original voice references, `.vox` projects and generated dialogue
   masters stored outside those folders.
 

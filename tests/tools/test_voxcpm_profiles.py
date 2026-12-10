@@ -62,7 +62,7 @@ class ControlInstructionTests(unittest.TestCase):
         instruction = control_identity_instruction(
             {
                 "lora_adapter": "lora",
-                "control_instruction": "Keep Carth's earnest military timbre.",
+                "control_instruction": "Keep Rook Varen's measured pilot timbre.",
             }
         )
 
@@ -70,16 +70,16 @@ class ControlInstructionTests(unittest.TestCase):
 
     def test_legacy_profile_keeps_its_character_instruction(self) -> None:
         instruction = control_identity_instruction(
-            {"control_instruction": "Keep Atton's casual drawl."}
+            {"control_instruction": "Keep Juno Hale's casual drawl."}
         )
 
-        self.assertEqual(instruction, "Keep Atton's casual drawl.")
+        self.assertEqual(instruction, "Keep Juno Hale's casual drawl.")
 
     def test_text_mode_removes_performer_dependent_directions(self) -> None:
         instruction = text_identity_instruction(
             {
                 "control_instruction": (
-                    "Keep Atton's guarded youthful timbre and casual drawl. "
+                    "Keep Juno Hale's dry, measured timbre and casual drawl. "
                     "Follow the performer's pace and emotional intensity exactly. "
                     "Do not add tension unless it is present."
                 )
@@ -88,7 +88,7 @@ class ControlInstructionTests(unittest.TestCase):
 
         self.assertEqual(
             instruction,
-            "Keep Atton's guarded youthful timbre and casual drawl.",
+            "Keep Juno Hale's dry, measured timbre and casual drawl.",
         )
 
     def test_text_mode_accepts_a_dedicated_identity_instruction(self) -> None:
@@ -308,12 +308,12 @@ class GenerationOptionTests(unittest.TestCase):
             "Trust me.",
             Path("performer.wav"),
             "Trust me.",
-            Path("carth.wav"),
+            Path("rook.wav"),
             {"cfg_value": 2.0, "controlled_cfg_value": 2.5},
             "Use a calm, measured delivery.",
         )
 
-        self.assertEqual(options["reference_wav_path"], "carth.wav")
+        self.assertEqual(options["reference_wav_path"], "rook.wav")
         self.assertNotIn("prompt_wav_path", options)
         self.assertNotIn("prompt_text", options)
         self.assertEqual(options["cfg_value"], 2.5)

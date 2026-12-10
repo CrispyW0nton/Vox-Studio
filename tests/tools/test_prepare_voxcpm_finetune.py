@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
@@ -22,21 +24,63 @@ SPEC.loader.exec_module(MODULE)
 
 
 class DialogueCleaningTests(unittest.TestCase):
-    def test_carth_training_uses_the_exact_manifest_corpus(self) -> None:
-        source = MODULE.default_sources()["carth"]
+    def test_example_sources_use_transcripts_without_dialogue_resources(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir, patch.dict(
+            os.environ, {"VOX_PRIVATE_DIR": temp_dir}
+        ):
+            sources = MODULE.default_sources()
 
-        self.assertEqual(source.audio_root.name, "CarthExact")
-        self.assertEqual(source.dialogue_manifest.name, "dialogue_manifest.json")
+        self.assertEqual(set(sources), {"juno", "rook", "sela"})
+        self.assertEqual(sources["juno"].transcript.name, "juno.csv")
+        self.assertEqual(sources["rook"].transcript.name, "rook.jsonl")
+        self.assertIsNone(sources["juno"].tlk_path)
+
+    def test_private_sources_build_a_dataset_from_csv_and_jsonl(self) -> None:
+        text = "Captain, the bay is clear."
+        for suffix, transcript in (
+            ("csv", f'file,text\nLine.WAV,"{text}"\n'),
+            ("jsonl", json.dumps({"file": "Line.WAV", "text": text}) + "\n"),
+        ):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as temp_dir, patch.dict(
+                os.environ, {"VOX_PRIVATE_DIR": temp_dir}
+            ):
+                root = Path(temp_dir)
+                (root / "audio").mkdir()
+                audio = np.tile(np.array([0.12, -0.12], dtype=np.float32), 16_000)
+                sf.write(root / "audio/line.wav", audio, 16_000)
+                transcript_path = root / f"rook.{suffix}"
+                transcript_path.write_text(transcript, encoding="utf-8-sig")
+                (root / "voxcpm_finetune_sources.json").write_text(json.dumps({
+                    "sources": {"rook": {
+                        "name": "Rook Varen",
+                        "audio_root": "audio",
+                        "transcript": transcript_path.name,
+                    }},
+                }), encoding="utf-8")
+
+                sources = MODULE.default_sources()
+                self.assertEqual(tuple(sources), ("rook",))
+                source = sources["rook"]
+                self.assertEqual(source.audio_root, root / "audio")
+                output = root / "output"
+                summary = MODULE.write_dataset(source, output, MODULE.read_dialogue_mapping(source))
+                split = MODULE.split_name(Path("line.wav"))
+                entry = json.loads((output / f"{split}.jsonl").read_text(encoding="utf-8"))
+
+                self.assertEqual(entry["text"], text)
+                self.assertTrue(Path(entry["audio"]).is_file())
+                self.assertEqual(summary["source"]["transcript"], str(transcript_path))
+                self.assertEqual(summary["filter_stats"]["missing_transcript"], 0)
 
     def test_removes_acting_directions_but_preserves_dialogue(self) -> None:
         text = (
-            "{Incredulous, during a fight}Uh, General, I think you've got "
-            "more important things to worry about. [Bao-Dur turns away]"
+            "{Incredulous, during a fight}Captain, I think you've got "
+            "more important things to worry about. [Rook turns away]"
         )
 
         self.assertEqual(
             MODULE.clean_dialogue_text(text),
-            "Uh, General, I think you've got more important things to worry about.",
+            "Captain, I think you've got more important things to worry about.",
         )
 
     def test_rejects_nonverbal_and_too_short_lines(self) -> None:
@@ -45,7 +89,7 @@ class DialogueCleaningTests(unittest.TestCase):
         self.assertTrue(MODULE.is_usable_dialogue("Yes, General, I understand."))
 
     def test_split_is_deterministic(self) -> None:
-        path = Path("nm40accart02012_.wav")
+        path = Path("rook_flight_012.wav")
 
         self.assertEqual(MODULE.split_name(path), MODULE.split_name(path))
         self.assertIn(MODULE.split_name(path), {"train", "validation"})
@@ -81,8 +125,8 @@ class DialogueCleaningTests(unittest.TestCase):
                 json.dumps(
                     {
                         "entries": {
-                            "003003kreia006.wav": {
-                                "text": "Save your pity. I am here to save you."
+                            "sela_station_006.wav": {
+                                "text": "Let the wind settle, and listen for what follows."
                             }
                         }
                     }
@@ -90,7 +134,7 @@ class DialogueCleaningTests(unittest.TestCase):
                 encoding="utf-8",
             )
             source = MODULE.VoiceSource(
-                name="Kreia",
+                name="Sela Quorin",
                 audio_root=root,
                 tlk_path=root / "dialog.tlk",
                 dialogue_manifest=manifest,
@@ -99,8 +143,8 @@ class DialogueCleaningTests(unittest.TestCase):
             mapping = MODULE.read_dialogue_mapping(source)
 
         self.assertEqual(
-            mapping["003003kreia006"],
-            "Save your pity. I am here to save you.",
+            mapping["sela_station_006"],
+            "Let the wind settle, and listen for what follows.",
         )
 
 

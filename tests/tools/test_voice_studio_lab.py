@@ -8,7 +8,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-spec = importlib.util.spec_from_file_location("desktop_lab", Path(__file__).resolve().parents[2] / "tools/voice_studio_lab.py")
+TOOLS = Path(__file__).resolve().parents[2] / "tools"
+sys.path.insert(0, str(TOOLS))
+spec = importlib.util.spec_from_file_location("desktop_lab", TOOLS / "voice_studio_lab.py")
 lab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lab)
 
@@ -18,6 +20,7 @@ class DesktopLabTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             logfile = Path(directory) / 'unicode.log'
             script = ("import importlib.util,os,sys; from pathlib import Path; "
+                      "sys.path.insert(0,str(Path(sys.argv[1]).parent)); "
                       "s=importlib.util.spec_from_file_location('lab',sys.argv[1]); "
                       "m=importlib.util.module_from_spec(s); s.loader.exec_module(m); "
                       "m.configure_stdio(); m.execute([sys.executable,'-c','print(chr(0x258f))'], "
@@ -34,12 +37,23 @@ class DesktopLabTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         base = Path(self.tmp.name)
+        self.private = base / "private"
+        environment = mock.patch.dict(os.environ, {"VOX_PRIVATE_DIR": str(self.private)})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.presets = self.private / "voice_lab_presets.json"
+        self.selection = dict(slug="juno", step=400, mode="ref_prompt", cfg=2.0,
+                              notes="Reviewed at Harrow Station.",
+                              script="{pilot}/script.json", deliveryMap="{pilot}/map.json",
+                              rejectPrompt="juno-unused")
+        self.put(self.presets, {"review": {"pilotRoot": "review", "results": "results.md"},
+                                "presets": [self.selection]})
         self.r = {k: base / k for k in ("data", "lab", "voices")}
         for root in self.r.values():
             root.mkdir()
-        self.character = self.r["voices"] / "AtrisLab"
+        self.character = self.r["voices"] / "JunoLab"
         self.character.mkdir()
-        self.put(self.r["lab"] / "characters/atris.json", {"lab": str(self.character), "display_name": "Atris"})
+        self.put(self.r["lab"] / "characters/juno.json", {"lab": str(self.character), "display_name": "Juno Hale"})
         self.put(self.character / "delivery/delivery_map.json", {})
         self.put(self.character / "corpus.jsonl", {})
         self.put(self.character / "source/audio/original.wav", {})
@@ -47,9 +61,9 @@ class DesktopLabTests(unittest.TestCase):
         self.put(self.script, {"lines": [{"id": "E198", "text": "Take it.", "delivery": "guarded", "source": "new"}]})
         self.checkpoint = self.character / "voxcpm/runs/original/checkpoints/step_0000400"
         self.put(self.checkpoint / "lora_weights.safetensors", {})
-        self.put(self.r["lab"] / "baodur-lab/voxcpm/render_lowmem.py", {})
+        self.put(self.r["lab"] / "lab/voxcpm/render_lowmem.py", {})
         self.put(lab.python_at(self.r["data"] / "engines/voxcpm2"), {})
-        self.job = dict(backend="voxcpm", character="atris", script=str(self.script), checkpoint=str(self.checkpoint), mode="idref_instr", seeds=1)
+        self.job = dict(backend="voxcpm", character="juno", script=str(self.script), checkpoint=str(self.checkpoint), mode="idref_instr", seeds=1)
         self.work = base / "job"
         self.work.mkdir()
         self.jobfile = self.work / "job.json"
@@ -68,8 +82,57 @@ class DesktopLabTests(unittest.TestCase):
     def test_no_model_import_or_preview_from_inventory(self):
         with mock.patch.object(lab.subprocess, "Popen", side_effect=AssertionError("must not run")):
             result = lab.catalog(self.r)
-        self.assertTrue(any(x["name"] == "Atris" for x in result["items"]))
+        self.assertTrue(any(x["name"] == "Juno Hale" for x in result["items"]))
         self.assertEqual(result["presets"], [])  # No listening report => no claimed selected recipe.
+
+    def test_app_settings_configure_lab_code_directory(self):
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.r["data"])}):
+            config = self.r["data"] / "VoxStudio/voice_lab.json"
+            self.put(config, {"labRoot": str(self.r["lab"])})
+            self.assertEqual(lab.roots()["labCode"], self.r["lab"] / "lab")
+            self.put(config, {"labRoot": str(self.r["lab"]), "labCodeDir": "custom-code"})
+            self.assertEqual(lab.roots()["labCode"], self.r["lab"] / "custom-code")
+
+    def test_preset_uses_selected_review_inputs_and_rejects_unapproved_prompt(self):
+        review = self.r["voices"] / "review"
+        self.put(review / "results.md", {})
+        self.put(review / "script.json", {"lines": [
+            {"id": "J1", "text": "Take the spare valve.", "delivery": "direct"},
+            {"id": "J2", "text": "Ring the warning bell.", "delivery": "guarded"},
+        ]})
+        self.put(review / "map.json", {"deliveries": {
+            "direct": {"clip": "juno-reviewed.wav"}, "guarded": {"clip": "juno-unused.wav"},
+        }})
+
+        (preset,) = lab.catalog(self.r)["presets"]
+        self.assertEqual(preset["lines"], "J1")
+        self.assertEqual(preset["mode"], "ref_prompt")
+        self.assertEqual(preset["cfg"], 2.0)
+        self.assertEqual(preset["note"], self.selection["notes"])
+        self.assertEqual(preset["deliveryMap"], str(review / "map.json"))
+        self.assertEqual(Path(preset["checkpoint"]).name, "step_0000400")
+        job = dict(preset, checkpoint=str(self.checkpoint))
+        lab.build_command(job, self.r, self.work / "takes")
+        with self.assertRaisesRegex(ValueError, "rejected prompt juno-unused"):
+            lab.build_command(dict(job, lines="J2"), self.r, self.work / "takes")
+
+    def test_gsv_uses_configured_experiment_and_epochs(self):
+        weights = dict(experiment="juno-original", gptEpoch=15, sovitsEpoch=8, auxRefs=2)
+        self.put(self.presets, {"presets": [dict(self.selection, gsvWeights=weights)]})
+        weights_root = self.character / "gsv/weights/juno-original"
+        model = weights_root / "model.ckpt"
+        self.put(model, {})
+        self.put(lab.python_at(self.r["lab"] / "GPT-SoVITS"), {})
+        self.put(self.r["lab"] / "lab/gsv/infer.py", {})
+        command, _, dependencies = lab.build_command(
+            dict(self.job, backend="gsv"), self.r, self.work / "takes")
+
+        for flag, value in (("--exp", "juno-original"), ("--gpt-epoch", "15"),
+                            ("--sovits-epoch", "8"), ("--aux-refs", "2")):
+            self.assertEqual(command[command.index(flag) + 1], value)
+        self.assertIn(model, dependencies)
+        self.assertTrue(any(p["name"] == "Juno Hale — GPT-SoVITS g15/s8/aux2"
+                            for p in lab.catalog(self.r)["presets"]))
 
     def test_failed_preview_invalidates_success(self):
         self.preview()
@@ -81,6 +144,13 @@ class DesktopLabTests(unittest.TestCase):
     def test_changed_audio_invalidates_before_gpu_work(self):
         revision = self.preview()
         self.put(self.character / "source/audio/original.wav", "changed")
+        with mock.patch.object(lab, "resource_gpu", side_effect=AssertionError("GPU touched")):
+            with self.assertRaisesRegex(ValueError, "changed"):
+                lab.operation(self.jobfile, "render", revision, self.r)
+
+    def test_changed_presets_invalidate_before_gpu_work(self):
+        revision = self.preview()
+        self.put(self.presets, {"presets": [dict(self.selection, cfg=1.5)]})
         with mock.patch.object(lab, "resource_gpu", side_effect=AssertionError("GPU touched")):
             with self.assertRaisesRegex(ValueError, "changed"):
                 lab.operation(self.jobfile, "render", revision, self.r)

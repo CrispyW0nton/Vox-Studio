@@ -19,6 +19,14 @@ import threading
 import time
 import uuid
 
+try:
+    import vox_private
+except ModuleNotFoundError:
+    from tools import vox_private
+
+
+PRESET_CONFIG = "voice_lab_presets.json"
+
 
 def read(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -37,13 +45,28 @@ def roots():
     data = Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local")) / "VoxStudio"
     config = data / "voice_lab.json"
     settings = read(config) if config.is_file() else {}
+    defaults = vox_private.load_json(PRESET_CONFIG, {}).get("defaults", {})
+    lab = Path(settings.get("labRoot", defaults.get("labRoot", home / "VoxStudio/voice-lab"))).expanduser()
+    voices = settings.get("voicesRoot", defaults.get("voicesRoot", home / "Documents/VoxStudio"))
+    code_dir = settings.get("labCodeDir", defaults.get("labCodeDir", "lab"))
     return {"data": data,
-            "lab": Path(settings.get("labRoot", home / "Documents/GDeveloper/External/voice-lab")),
-            "voices": Path(settings.get("voicesRoot", home / "Documents/KotorMods/Voices"))}
+            "lab": lab,
+            "voices": Path(voices).expanduser(),
+            "labCode": lab / code_dir}
 
 
 def python_at(directory):
     return directory / ".venv/Scripts/python.exe"
+
+
+def preset_path(character, pilot, value):
+    if value.startswith("{pilot}/"):
+        return pilot / value.removeprefix("{pilot}/")
+    return character / Path(os.path.expandvars(value)).expanduser()
+
+
+def uses_rejected_prompt(deliveries, line, rejected):
+    return rejected in json.dumps(deliveries.get(line.get("delivery"), {}))
 
 
 def catalog(r):
@@ -86,58 +109,61 @@ def catalog(r):
     item("Engines", "RVC", r["data"] / "training/RVC-WebUI", "Imported RVC and trained Performance Mirror voices.",
          [r["data"] / "rvc_models", r["data"] / "rvc_onnx_models"])
 
-    pilot = r["voices"] / "VOICE_DELIVERY02/pilot_gpu_v001"
-    results = pilot / "scores/DIRECTOR_RESULTS_v001.md"
-    choices = {
-        "atris": (400, "idref_instr", "October 8 blind pilot: step 400, cfg 1.5, instruction B. Scores 82/78 with mastering. Further lines require listening."),
-        "atton": (800, "idref_instr", "October 8 blind pilot: step 800, instruction B. One favored take; provisional across other lines."),
-        "baodur": (400, "ref_prompt", "October 8 blind pilot: continuation step 400. Prompt gblbaodur227 failed; use the reviewed prompt map. GPT-SoVITS remains available."),
-    }
+    settings = vox_private.load_json(PRESET_CONFIG, {})
+    choices = {choice["slug"]: choice for choice in settings.get("presets", [])}
+    review = settings.get("review", {})
+    pilot = r["voices"] / review.get("pilotRoot", "")
+    results = pilot / review["results"] if "results" in review else None
     for config in sorted((r["lab"] / "characters").glob("*.json")):
         try:
             char = read(config)
             slug, path = config.stem, Path(char["lab"])
             name = char["display_name"]
-            selected = choices.get(slug) if results.is_file() else None
-            detail = selected[2] if selected else "Laboratory character; no desktop selection recorded."
+            choice = choices.get(slug, {})
+            selected = "step" in choice and (results is None or results.is_file())
+            detail = "Laboratory character; no desktop selection recorded."
+            if selected:
+                detail = choice.get("notes", detail)
             detail += "\nRaw synthesis is not mastered game audio. The listening result applies to the complete recipe and mastering chain."
             links = [path / "DECISIONS.md", path / "delivery/performance_bible.md", path / "delivery",
-                     path / "takes", pilot / f"{slug}_blind_pilot_v001.html", results,
-                     pilot / "chained" / slug, r["voices"] / "VOICE_DELIVERY02/WRITING_GUIDE_VOXSTUDIO_v001.md"]
+                     path / "takes"]
+            for key, base in (("report", pilot), ("results", pilot), ("chained", pilot),
+                              ("writingGuide", r["voices"])):
+                if key in review:
+                    links.append(base / review[key].replace("{slug}", slug))
             item("Characters", name, path, detail, links)
             checkpoints = sorted((path / "voxcpm/runs").glob("*/checkpoints/step_*"))
             for checkpoint in checkpoints:
                 item("Character models", f"{name} / {checkpoint.parent.parent.name} / {checkpoint.name}", checkpoint,
                      "Trained checkpoint. A training step alone does not establish listening approval.")
             if selected:
-                step, mode, note = selected
+                step = choice["step"]
+                mode = choice.get("mode", "idref_instr")
                 checkpoint = path / f"voxcpm/runs/lora_v2_original/checkpoints/step_{step:07d}"
-                script = pilot / "inputs" / f"{slug}_v001_script.json"
-                if slug == "atris":
-                    script = path / "delivery/takes_script_v005_exact_v001.json"
-                delivery_map = path / "delivery/delivery_map.json"
-                if slug == "baodur":
-                    # Retain the actual pilot map, including line-specific intent tags;
-                    # exclude its documented losing prompt before exposing the preset.
-                    script = pilot / "inputs/baodur_pilot_c20_script.json"
-                    delivery_map = pilot / "inputs/baodur_pilot_map.json"
-                line_ids = ""
-                if slug == "baodur" and script.is_file() and delivery_map.is_file():
-                    mapping = read(delivery_map).get("deliveries", {})
-                    line_ids = ",".join(line["id"] for line in read(script)["lines"]
-                                        if "gblbaodur227" not in json.dumps(mapping.get(line["delivery"], {})))
-                presets.append(dict(id=slug + "-voxcpm", name=name + " — VoxCPM2 pilot recipe", backend="voxcpm",
-                                    character=slug, script=str(script), checkpoint=str(checkpoint), mode=mode,
-                                    deliveryMap=str(delivery_map), cfg=2.0 if slug == "baodur" else 1.5,
-                                    note=note, seeds=1, lines=line_ids))
+                script = preset_path(path, pilot, choice.get("script", "delivery/takes_script.json"))
+                delivery_map = preset_path(path, pilot, choice.get("deliveryMap", "delivery/delivery_map.json"))
+                rejected = choice.get("rejectPrompt")
+                line_ids = None
+                if rejected and mode == "ref_prompt" and script.is_file() and delivery_map.is_file():
+                    mapping = read(delivery_map)
+                    deliveries = mapping.get("deliveries", mapping)
+                    line_ids = [line["id"] for line in read(script)["lines"]
+                                if not uses_rejected_prompt(deliveries, line, rejected)]
+                if line_ids != []:
+                    presets.append(dict(id=slug + "-voxcpm", name=name + " — VoxCPM2 pilot recipe", backend="voxcpm",
+                                        character=slug, script=str(script), checkpoint=str(checkpoint), mode=mode,
+                                        deliveryMap=str(delivery_map), cfg=choice.get("cfg", 1.5),
+                                        note=choice.get("notes", ""), seeds=1, lines=",".join(line_ids or [])))
             if (path / "indextts/emotion_controls.json").is_file():
                 presets.append(dict(id=slug + "-indextts", name=name + " — IndexTTS 2.5 audition", backend="indextts",
                                     character=slug, script=str(path / "delivery/takes_script.json"), seeds=1,
                                     note="Experimental IndexTTS performance donor; original references only."))
-            if slug == "baodur" and (path / "gsv/weights/baodur_v2ProPlus_original").is_dir():
-                presets.append(dict(id="baodur-gsv", name="Bao-Dur — GPT-SoVITS g15/s8/aux2", backend="gsv",
+            weights = choice.get("gsvWeights")
+            if weights and (path / "gsv/weights" / weights["experiment"]).is_dir():
+                label = f"g{weights['gptEpoch']}/s{weights['sovitsEpoch']}/aux{weights['auxRefs']}"
+                presets.append(dict(id=slug + "-gsv", name=f"{name} — GPT-SoVITS {label}", backend="gsv",
                                     character=slug, script=str(path / "delivery/takes_script.json"), seeds=1,
-                                    note="Previously accepted g15/s8/aux2 recipe; new text still needs listening."))
+                                    note=choice.get("gsvNotes", "")))
         except (ValueError, OSError, KeyError) as exc:
             warnings.append(f"{config}: {exc}")
     for profile in sorted((r["data"] / "voxcpm_profiles").glob("*/profile.json")):
@@ -184,18 +210,22 @@ def build_command(job, r, output):
     chosen = [x for x in lines if not ids or x["id"] in ids]
     if not 1 <= len(chosen) <= 40 or any(not 1 <= len(x.get("text", "")) <= 1200 for x in chosen):
         raise ValueError("Select 1–40 script lines of 1–1200 characters")
-    # The losing Bao-Dur continuation reference must not become a default.
+    config = vox_private.load_json(PRESET_CONFIG, {})
+    preset = next((value for value in config.get("presets", []) if value["slug"] == slug), {})
     delivery_map = Path(job.get("deliveryMap", lab / "delivery/delivery_map.json"))
-    if slug == "baodur" and backend == "voxcpm" and job.get("mode") == "ref_prompt":
+    rejected = preset.get("rejectPrompt")
+    if rejected and backend == "voxcpm" and job.get("mode") == "ref_prompt":
         mapping = read(delivery_map)
+        deliveries = mapping.get("deliveries", mapping)
         for line in chosen:
-            if "gblbaodur227" in json.dumps(mapping.get("deliveries", mapping).get(line.get("delivery"), {})):
-                raise ValueError("This line uses rejected prompt gblbaodur227; select a reviewed prompt/line")
-    code = r["lab"] / "baodur-lab"
+            if uses_rejected_prompt(deliveries, line, rejected):
+                raise ValueError(f"This line uses rejected prompt {rejected}; select a reviewed prompt/line")
+    code = r.get("labCode", r["lab"] / "lab")
     common = ["--script", str(script), "--seeds", str(seeds), "--out-root", str(output)]
     if selected:
         common += ["--lines", selected]
-    dependencies = [charfile, script, delivery_map, lab / "corpus.jsonl"]
+    dependencies = [charfile, script, delivery_map, lab / "corpus.jsonl",
+                    vox_private.config_path(PRESET_CONFIG), r["data"] / "voice_lab.json"]
     if backend == "voxcpm":
         checkpoint = Path(job["checkpoint"]).resolve()
         if not checkpoint.is_relative_to((lab / "voxcpm/runs").resolve()) or not checkpoint.is_dir():
@@ -212,14 +242,18 @@ def build_command(job, r, output):
                 "--reserve-gb", "8", "--stop-ram-gb", "3", "--stop-vram-gb", "1"]
         dependencies += [p for p in checkpoint.iterdir() if p.name.startswith("lora_")]
     elif backend == "gsv":
-        if slug != "baodur":
-            raise ValueError("Only Bao-Dur has a recorded desktop GPT-SoVITS selection")
+        weights = preset.get("gsvWeights")
+        if not weights:
+            raise ValueError("This character has no configured desktop GPT-SoVITS selection")
+        experiment = weights["experiment"]
         python = python_at(r["lab"] / "GPT-SoVITS")
         worker = code / "gsv/infer.py"
-        args = ["--exp", "baodur_v2ProPlus_original", "--gpt-epoch", "15", "--sovits-epoch", "8",
-                "--aux-refs", "2", "--source", "new", "--device", "cuda", "--strict-refs", "--run", "desktop"]
-        dependencies += list((lab / "gsv/weights/baodur_v2ProPlus_original").rglob("*.ckpt"))
-        dependencies += list((lab / "gsv/weights/baodur_v2ProPlus_original").rglob("*.pth"))
+        args = ["--exp", experiment, "--gpt-epoch", str(weights["gptEpoch"]),
+                "--sovits-epoch", str(weights["sovitsEpoch"]), "--aux-refs", str(weights["auxRefs"]),
+                "--source", "new", "--device", "cuda", "--strict-refs", "--run", "desktop"]
+        weights_root = lab / "gsv/weights" / experiment
+        dependencies += list(weights_root.rglob("*.ckpt"))
+        dependencies += list(weights_root.rglob("*.pth"))
     else:
         python = python_at(r["lab"] / "index-tts")
         worker = code / "indextts/render.py"
@@ -314,7 +348,7 @@ def operation(jobfile, action, expected, r):
     command, env, dependencies = build_command(job, r, output)
     files = sorted(set([Path(__file__), *dependencies]))
     hashes = {str(p): digest(p) for p in files if p.is_file()}
-    revision = hashlib.sha256(json.dumps(dict(job=job, files=hashes), sort_keys=True).encode()).hexdigest()
+    revision = hashlib.sha256(json.dumps(dict(job=job, command=command, files=hashes), sort_keys=True).encode()).hexdigest()
     print(json.dumps(dict(stage=action, revision=revision, command=command, output=str(output))), flush=True)
     if action == "preview":
         # A failed re-preview invalidates any previously successful receipt.

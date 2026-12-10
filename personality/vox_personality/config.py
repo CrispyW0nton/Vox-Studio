@@ -25,7 +25,7 @@ from pathlib import Path
 VOX_ROOT = Path(__file__).resolve().parents[2]
 SIDECAR = VOX_ROOT / "third_party" / "voxcpm_sidecar"
 TOOLS = VOX_ROOT / "tools"
-LAB_EVAL = TOOLS / "character_lab" / "baodur-lab" / "eval"
+LAB_EVAL = TOOLS / "character_lab" / "lab" / "eval"
 FORMAT_VERSION = "v2"
 
 

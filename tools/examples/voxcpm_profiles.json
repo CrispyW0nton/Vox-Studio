@@ -1,0 +1,65 @@
+{
+  "profiles": [
+    {
+      "voice_ids": [
+        "juno"
+      ],
+      "name": "Juno Hale",
+      "sources": [
+        "audio/juno"
+      ],
+      "primary_prompt": "audio/juno/reference.wav",
+      "primary_prompt_text": "I fixed the coolant valve. It can complain in writing.",
+      "control_instruction": "Keep the wry ship engineer's conversational delivery and dry timing.",
+      "use_controlled_cloning": true,
+      "controlled_cfg_value": 2.0,
+      "lora_training_name": "juno",
+      "use_stable_character_identity": true,
+      "vocal_actions": [
+        {
+          "name": "laugh",
+          "source": "actions/juno/chuckle.wav",
+          "tags": [
+            "dry",
+            "restrained"
+          ],
+          "intensity": 0.4
+        }
+      ]
+    },
+    {
+      "voice_ids": [
+        "rook"
+      ],
+      "name": "Rook Varen",
+      "sources": [
+        "audio/rook"
+      ],
+      "primary_prompt": "audio/rook/reference.wav",
+      "primary_prompt_text": "Strap in. The weather outside the bay is getting worse.",
+      "control_instruction": "Keep the veteran pilot's gruff delivery and measured pace.",
+      "use_controlled_cloning": true,
+      "controlled_cfg_value": 2.0,
+      "lora_training_name": "rook",
+      "use_stable_character_identity": true,
+      "vocal_actions": []
+    },
+    {
+      "voice_ids": [
+        "sela"
+      ],
+      "name": "Sela Quorin",
+      "sources": [
+        "audio/sela"
+      ],
+      "primary_prompt": "audio/sela/reference.wav",
+      "primary_prompt_text": "Let the wind settle, and listen for what follows.",
+      "control_instruction": "Use the aged mystic's calm delivery, low contralto and deliberate cadence.",
+      "use_controlled_cloning": true,
+      "controlled_cfg_value": 2.0,
+      "lora_training_name": "sela",
+      "use_stable_character_identity": true,
+      "vocal_actions": []
+    }
+  ]
+}

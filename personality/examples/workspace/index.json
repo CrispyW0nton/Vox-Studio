@@ -2,7 +2,7 @@
  "format": "vox.voice_personality_index",
  "version": "v2",
  "characters": {
-  "mira": {"display_name": "Mira Vance", "game": "Sample project", "profile": "mira/voice_personality.json",
+  "juno": {"display_name": "Juno Hale", "game": "Sample project", "profile": "juno/voice_personality.json",
            "clips": 312, "minutes": 18.4, "recipes": ["wry", "natural", "urgent", "warm", "question"], "too_little_audio": false}
  }
 }

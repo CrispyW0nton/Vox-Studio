@@ -5,7 +5,9 @@ import json
 import math
 import os
 import re
+import runpy
 import shutil
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,11 +18,17 @@ import soundfile as sf
 from faster_whisper import WhisperModel
 from scipy.signal import medfilt, resample_poly
 
+try:
+    import vox_private
+except ModuleNotFoundError:
+    from tools import vox_private
+
 
 SAMPLE_RATE = 48000
 WINDOW_SECONDS = 4.0
 REFERENCE_SECONDS = 24.0
 SUPPORTED_EXTENSIONS = {".wav", ".mp3", ".flac", ".ogg", ".opus"}
+PROFILE_CONFIG = "voxcpm_profiles.json"
 
 
 @dataclass(frozen=True)
@@ -55,77 +63,7 @@ class ProfileSpec:
     use_stable_character_identity: bool = False
     delivery_profile: str = ""
     vocal_actions: tuple[VocalActionSource, ...] = ()
-
-
-def combat_vocal_actions(root: Path, prefix: str) -> tuple[VocalActionSource, ...]:
-    return (
-        VocalActionSource(
-            "death",
-            root / f"{prefix}Dead.wav",
-            tags=("pained", "dying", "forceful"),
-            intensity=0.95,
-        ),
-        VocalActionSource(
-            "grunt",
-            root / f"{prefix}Atk1.wav",
-            tags=("effort", "restrained"),
-            intensity=0.4,
-        ),
-        VocalActionSource(
-            "grunt",
-            root / f"{prefix}Atk2.wav",
-            tags=("effort",),
-            intensity=0.6,
-        ),
-        VocalActionSource(
-            "grunt",
-            root / f"{prefix}Atk3.wav",
-            tags=("effort", "forceful"),
-            intensity=0.8,
-        ),
-        VocalActionSource(
-            "effort",
-            root / f"{prefix}Atk1.wav",
-            tags=("effort", "restrained"),
-            intensity=0.4,
-        ),
-        VocalActionSource(
-            "effort",
-            root / f"{prefix}Atk2.wav",
-            tags=("effort",),
-            intensity=0.6,
-        ),
-        VocalActionSource(
-            "effort",
-            root / f"{prefix}Atk3.wav",
-            tags=("effort", "forceful"),
-            intensity=0.8,
-        ),
-        VocalActionSource(
-            "gasp",
-            root / f"{prefix}Hit1.wav",
-            tags=("pained", "startled"),
-            intensity=0.7,
-        ),
-        VocalActionSource(
-            "groan",
-            root / f"{prefix}Hit2.wav",
-            tags=("pained",),
-            intensity=0.65,
-        ),
-        VocalActionSource(
-            "pain",
-            root / f"{prefix}Hit1.wav",
-            tags=("pained", "startled"),
-            intensity=0.7,
-        ),
-        VocalActionSource(
-            "pain",
-            root / f"{prefix}Hit2.wav",
-            tags=("pained",),
-            intensity=0.65,
-        ),
-    )
+    action_decoder: Path | None = None
 
 
 def generated_vocal_actions(voice_id: str) -> tuple[VocalActionSource, ...]:
@@ -198,181 +136,37 @@ def generated_vocal_actions(voice_id: str) -> tuple[VocalActionSource, ...]:
 
 
 def default_specs() -> tuple[ProfileSpec, ...]:
-    documents = Path.home() / "Documents"
-    voices = documents / "KotorMods" / "Voices"
-    kotor_project = Path.home() / "Kotor.vox"
-    local_app_data = Path(os.environ["LOCALAPPDATA"]) / "VoxStudio"
-    kotor1 = Path(r"C:\Program Files (x86)\Steam\steamapps\common\swkotor")
-    kotor2 = (
-        Path(r"C:\Program Files (x86)\Steam\steamapps\common")
-        / "Knights of the Old Republic II"
-    )
-    alan_takes = tuple((kotor_project / "takes").rglob("*.opus"))
-    return (
-        ProfileSpec(
-            ("jQ0cqfnHLpPATTWLuRCy",),
-            "Xaria",
-            (local_app_data / "voxcpm_seed_audio" / "xaria_reference.wav",),
-        ),
-        ProfileSpec(
-            ("QD3JDvJNNRSe5ZhVM9hR", "i3UvU0lrwOz34jmla36c"),
-            "Carth",
-            (voices / "RvcDatasets" / "CarthExact",),
-            voices / "RvcDatasets" / "CarthExact" / "nm02aacart02001_.wav",
-            (
-                "Don't worry, we should be safe here in this apartment. I gave "
-                "you something to help you sleep. Just get some rest and let the "
-                "kolto packs do their job."
-            ),
-            ("nm01aacart*", "n_m1bncart*"),
-            style_anchor_count=212,
-            control_instruction="Keep the trained voice stable.",
-            use_controlled_cloning=True,
-            controlled_cfg_value=2.0,
-            lora_training_name="carth",
-            use_stable_character_identity=True,
-            delivery_profile="carth",
-            vocal_actions=combat_vocal_actions(
-                kotor1 / "streamsounds",
-                "P_CARTH_",
-            ),
-        ),
-        ProfileSpec(
-            ("zsJfu6NHUhZIGZKxw0w0",),
-            "Kreia",
-            (
-                voices / "RvcDatasets" / "KreiaDecoded",
-                voices / "RvcDatasets" / "KreiaDecoded101",
-            ),
-            voices / "RvcDatasets" / "KreiaDecoded101" / "101101kreia030.wav",
-            (
-                "I am Kreia, and I am your rescuer, as you are mine. "
-                "Tell me, do you recall what happened?"
-            ),
-            cfg_value=2.0,
-            style_anchor_count=96,
-            control_instruction=(
-                "Keep Kreia's aged low contralto, precise diction, deliberate "
-                "cadence, and severe restraint. Preserve the intended emotion "
-                "without flattening it or becoming theatrical."
-            ),
-            use_controlled_cloning=True,
-            controlled_cfg_value=2.0,
-            lora_training_name="kreia",
-            use_stable_character_identity=True,
-            delivery_profile="kreia",
-            vocal_actions=combat_vocal_actions(
-                kotor2 / "StreamSounds",
-                "p_Kreia_",
-            )
-            + (
-                VocalActionSource(
-                    "gasp",
-                    kotor2
-                    / "StreamVoice"
-                    / "904"
-                    / "904KREIA"
-                    / "904904KREIA960.wav",
-                    tags=("pained", "startled", "forceful"),
-                    intensity=0.9,
-                    source_label="Kreia half-health pain cry",
-                ),
-                VocalActionSource(
-                    "death",
-                    kotor2
-                    / "StreamVoice"
-                    / "904"
-                    / "904KREIA"
-                    / "904904KREIA962.wav",
-                    tags=("pained", "dying", "weary"),
-                    intensity=0.75,
-                    source_label="Kreia weak final cry",
-                ),
-            ),
-        ),
-        ProfileSpec(
-            ("VqtR5ry1ddcv59m6Wvqg",),
-            "Atton",
-            (voices / "RvcDatasets" / "AttonConversational",),
-            voices / "RvcDatasets" / "AttonConversational" / "101101atton001.wav",
-            (
-                "Nice outfit. What, you miners change regulation uniforms "
-                "while I've been in here?"
-            ),
-            cfg_value=1.5,
-            style_anchor_count=68,
-            control_instruction=(
-                "Keep Atton's guarded youthful timbre and casual drawl. Match "
-                "the performer without adding sarcasm or tension."
-            ),
-            use_controlled_cloning=True,
-            controlled_cfg_value=3.0,
-            vocal_actions=combat_vocal_actions(
-                kotor2 / "StreamSounds",
-                "p_Atton_",
-            )
-            + (
-                VocalActionSource(
-                    "laugh",
-                    kotor2
-                    / "StreamVoice"
-                    / "904"
-                    / "904ATTON"
-                    / "904904ATTON007.wav",
-                    0.0,
-                    0.72,
-                    tags=("dry", "pained", "restrained"),
-                    intensity=0.45,
-                    source_label="Atton's dry pained chuckle",
-                ),
-                VocalActionSource(
-                    "scream",
-                    kotor2
-                    / "StreamVoice"
-                    / "003"
-                    / "003ATTON"
-                    / "003003ATTON106.wav",
-                    tags=("forceful", "victorious"),
-                    intensity=0.95,
-                    source_label="Atton victory cry",
-                ),
-            ),
-        ),
-        ProfileSpec(
-            ("0KRk8sPqojm2YNRCGKqu",),
-            "Bao-Dur",
-            (voices / "RvcDatasets" / "BaoDurDecoded",),
-            voices / "RvcDatasets" / "BaoDurDecoded" / "gblbaodur003.wav",
-            (
-                "Uh, General, I think you've got more important things to worry "
-                "about right now than talking to me."
-            ),
-            cfg_value=1.5,
-            style_anchor_count=328,
-            control_instruction="Keep the trained voice stable.",
-            use_controlled_cloning=True,
-            controlled_cfg_value=1.5,
-            lora_training_name="bao-dur",
-            use_stable_character_identity=True,
-            vocal_actions=combat_vocal_actions(
-                kotor2 / "StreamSounds",
-                "p_BaoDur_",
-            )
-            + (
-                VocalActionSource(
-                    "scream",
-                    kotor2 / "StreamSounds" / "p_BaoDur_Atk2.wav",
-                    tags=("effort", "forceful"),
-                    intensity=0.9,
-                ),
-            ),
-        ),
-        ProfileSpec(
-            ("ubAJyJphmwzPmKNsS9W6",),
-            "Alan Watts",
-            alan_takes,
-        ),
-    )
+    config = vox_private.load_json(PROFILE_CONFIG, {})
+    base = vox_private.config_path(PROFILE_CONFIG).parent
+
+    def path(value: str) -> Path:
+        return base / Path(os.path.expandvars(value)).expanduser()
+
+    specs = []
+    for entry in config.get("profiles", []):
+        fields = entry.copy()
+        sources = [path(value) for value in fields.pop("sources")]
+        for glob in fields.pop("source_globs", []):
+            sources.extend(path(glob["root"]).rglob(glob["pattern"]))
+        prompt = fields.pop("primary_prompt", None)
+        decoder = fields.pop("action_decoder", config.get("action_decoder"))
+        actions = []
+        for action in fields.pop("vocal_actions", []):
+            actions.append(VocalActionSource(**{
+                **action,
+                "source": path(action["source"]),
+                "tags": tuple(action.get("tags", ())),
+            }))
+        fields.update(
+            voice_ids=tuple(fields["voice_ids"]),
+            sources=tuple(sources),
+            primary_prompt=path(prompt) if prompt else None,
+            exclude_name_patterns=tuple(fields.get("exclude_name_patterns", ())),
+            vocal_actions=tuple(actions),
+            action_decoder=path(decoder) if decoder else None,
+        )
+        specs.append(ProfileSpec(**fields))
+    return tuple(specs)
 
 
 def source_files(paths: tuple[Path, ...],
@@ -671,9 +465,25 @@ def dialogue_metadata(spec: ProfileSpec) -> dict[str, dict]:
     return metadata
 
 
+def decode_standard_audio(
+    ffmpeg: str, source: Path, output: Path, *, sample_rate: int
+) -> None:
+    result = subprocess.run(
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+         "-i", str(source), "-vn", "-ac", "1", "-ar", str(sample_rate),
+         "-c:a", "pcm_s16le", str(output)],
+        capture_output=True,
+    )
+    if result.returncode:
+        message = result.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(message or f"FFmpeg exited with {result.returncode}")
+
+
 def write_vocal_actions(
     profile_root: Path,
     sources: tuple[VocalActionSource, ...],
+    *,
+    decoder_path: Path | None = None,
 ) -> dict[str, list[dict]]:
     available = tuple(source for source in sources if source.source.is_file())
     if not available:
@@ -682,10 +492,11 @@ def write_vocal_actions(
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise RuntimeError("FFmpeg is required to prepare character vocal actions.")
-    try:
-        from tools.scripts.build_kotor_rvc_dataset import decode_audio
-    except ModuleNotFoundError:
-        from scripts.build_kotor_rvc_dataset import decode_audio
+    decode_audio = (
+        runpy.run_path(str(decoder_path))["decode_audio"]
+        if decoder_path is not None
+        else decode_standard_audio
+    )
 
     actions_root = profile_root / "actions"
     actions_root.mkdir(parents=True, exist_ok=True)
@@ -946,6 +757,7 @@ def write_profile(root: Path, spec: ProfileSpec) -> None:
         vocal_actions = write_vocal_actions(
             profile_root,
             spec.vocal_actions + generated_actions,
+            decoder_path=spec.action_decoder,
         )
         profile = {
             "format_version": 5,

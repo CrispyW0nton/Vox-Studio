@@ -32,7 +32,7 @@ from vox_delivery import (
     canonicalize_transcription,
     delivery_distance,
     detect_delivery,
-    load_pronunciations,
+    load_sidecar_pronunciations,
     specialize_delivery,
     text_delivery_target,
 )
@@ -85,16 +85,8 @@ active_lora: dict[str, object] = {"loaded_signature": None, "enabled": False}
 transcriber: WhisperModel | None = None
 transcriber_model_name = ""
 delivery_history: deque[dict[str, float]] = deque(maxlen=24)
-pronunciations = load_pronunciations(Path(__file__).with_name("pronunciations.json"))
-transcription_hotwords = build_transcription_hotwords(
-    pronunciations,
-    (
-        "Star Wars",
-        "Knights of the Old Republic",
-        "KOTOR",
-        "Ebon Hawk",
-    ),
-)
+pronunciations, transcription_context = load_sidecar_pronunciations()
+transcription_hotwords = build_transcription_hotwords(pronunciations, transcription_context)
 
 
 @dataclass(frozen=True)

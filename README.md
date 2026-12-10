@@ -21,7 +21,30 @@ lines with personality-aware delivery, rendered locally on your own GPU.</p>
 | **Game dialogue workflow** | Projects, script import (Fountain, Ren'Py, Yarn, CSV, plain text), character assignment, takes with stars and MP3 export, and a dialogue timeline. |
 | **Automation** | A local MCP server lets Claude, Codex or any MCP client preview and render takes offline, with receipts and rollback. |
 
+## System requirements
+
+| Component | Minimum | Recommended |
+|---|---|---|
+| OS | Windows 10 or 11, 64-bit | Windows 10 or 11, 64-bit |
+| CPU | 64-bit x86 with AVX2 | 8 cores, 64-bit x86 with AVX2 |
+| RAM | 16 GB | 32 GB |
+| GPU | No GPU required for the app with ElevenLabs cloud voices. For local voice engines, an NVIDIA CUDA GPU with 8 GB VRAM can run one local engine at a time. | NVIDIA CUDA GPU with 12 GB VRAM or more for live conversion and rendering side by side. |
+| Disk | About 1 GB for the app. For all local models and runtimes, allow about 35 GB free, including about 20 GB for models alone. | SSD with the same free space |
+| Live Mic | Microphone and headphones | Microphone and headphones |
+| Internet | Required for ElevenLabs and the first model download | Required for ElevenLabs and the first model download |
+| Source build | Visual Studio 2022 (17.x), CMake 3.27+, vcpkg | Same toolchain, with Python 3.12 for CPU tool tests |
+
+Local voice engines were tested on an NVIDIA RTX 3090 (24 GB).
+
 ## Quick start
+
+**Easiest: the installer.** Download `VoxStudio-Setup-<version>.exe` from the
+[latest release](https://github.com/CrispyW0nton/Vox-Studio/releases/latest) and run it (no administrator rights
+needed). On the last page you can tick *Download the local voice models* and *Set up the local VoxCPM2 engine*;
+both are also in the Start menu. Cloud voices work straight away with your own ElevenLabs key. The installer is
+not code-signed yet, so SmartScreen may ask you to confirm (*More info* -> *Run anyway*).
+
+**From source:**
 
 1. **Build** (Windows 10/11, Visual Studio 2022, CMake 3.27+, vcpkg):
 
@@ -45,7 +68,7 @@ lines with personality-aware delivery, rendered locally on your own GPU.</p>
 
 3. **Install the VoxCPM2 runtime** once: `./tools/install_voxcpm_runtime.ps1` (an isolated Python 3.12 + CUDA environment under `%LOCALAPPDATA%\VoxStudio\engines\voxcpm2`).
 
-4. **Profile a character** (optional) with the [personality engine](personality/README.md), then open **Characters** in the app.
+4. **Profile a character** with the [personality engine](#personality-engine), then open **Characters** in the app.
 
 ## Models
 
@@ -68,18 +91,46 @@ Hashes, revisions and the file list are in [`models/manifest.json`](models/manif
 | [WavLM base plus SV](https://huggingface.co/microsoft/wavlm-base-plus-sv) | Speaker similarity | none stated | no |
 | [Seed-VC](https://github.com/Plachtaa/seed-vc) | Performance Mirror | GPL-3.0 | no, `setup_performance_mirror.ps1` installs it |
 
-Voices you clone or train belong to you and the people you recorded. They are never part of this repository or
-its releases. Only clone voices you own or have permission to use.
+## Character voice workflow
+
+1. **Capture clean dialogue.** Record your own voice or work with a performer whose written permission covers voice cloning. Pair each dry clip with an exact transcript, a stable clip ID and its delivery context. Save breaths, laughs and other reactions in a separate bank.
+2. **Build a corpus.** Keep one speaker per corpus. Review transcript accuracy and speaker identity. Reserve held-out clips for evaluation and exclude their near-duplicates from training and reference selection. Keep noisy, filtered or uncertain recordings out of the reference pool.
+3. **Measure the performance.** Use the [personality engine](#personality-engine) to turn the corpus into delivery recipes. For Juno Hale, the recipe for an everyday quip can draw on her characteristic pacing and wry delivery, while a direct question gets a rising ending.
+4. **Build a VoxCPM2 profile.** Choose one clean identity reference with its exact transcript. Prepare the [profile](#voxcpm2-profiles) and audition new lines with it. If the voice needs more consistency, train and evaluate a LoRA on the prepared corpus before rebuilding the profile with the adapter.
+5. **Prepare vocal actions and render takes.** Use authorized recorded reactions or review and cache generated ones. Render several takes with the same voice identity, record the delivery settings, and compare the readings in context. Use sentence-level layering for lines that need changes in delivery.
+6. **Pick and master.** Check the words, screen for unnatural takes and delivery drift, and audition the highest-ranked candidates. Keep the raw take and its script. Trim and master the chosen take for the destination mix, check level, peaks, intelligibility and joins by ear, then export the approved dialogue.
+7. **Perform live.** Use [Performance Mirror](#performance-mirror) with a trained RVC model or a reference-based Seed-VC fallback. Live conversion follows the performance's timing and pitch.
+
+## Your characters stay private
+
+Set `VOX_PRIVATE_DIR` to a private folder, or use the default
+`%LOCALAPPDATA%\VoxStudio\private`. Keep `voxcpm_profiles.json`,
+`voxcpm_finetune_sources.json`, `voice_lab_presets.json`, `pronunciations.json`
+and `delivery_rules.json` there. The Python tools use each private file when
+present and fall back to its fictional sample in `tools/examples/`. Character-lab
+configs live in `tools/character_lab/characters/`, where `*.json` is ignored and
+`*.example.json` is public. Keep your recordings, project data and trained weights
+in private storage as well.
+
+## Responsible use
+
+Clone only voices you own or have written permission to use. Label synthetic
+voices clearly and never use them to impersonate or deceive. The software licence
+grants no rights to anyone's voice.
 
 ## Personality engine
 
-`personality/vox_personality` turns a character's original lines into a voice personality profile:
+`personality/vox_personality` accepts a lab `corpus.jsonl` with clip IDs, audio
+paths and transcripts, or folders containing a `dialogue_manifest.json`. Register
+the corpus in `characters.json` in your personality workspace. The default
+workspace is `%LOCALAPPDATA%\VoxStudio\personality_profiles`. With a corpus
+registered as `juno`, run:
 
 ```powershell
 cd personality
-python -m vox_personality all mira          # clip list -> Vox delivery pass -> profile
-python -m vox_personality suggest mira "You touched the manifold, didn't you?"
-python -m vox_personality plan mira examples/lines.example.json
+python -m vox_personality all juno          # clip list -> Vox delivery pass -> profile
+python -m vox_personality suggest juno "You touched the manifold, didn't you?"
+python -m vox_personality plan juno examples/lines.example.json
 python -m vox_personality pick scores.json
 ```
 
@@ -170,8 +221,8 @@ The source snapshot can be verified without loading any engine:
 & .\.venv-tests\Scripts\python.exe tests/tools/test_character_lab_snapshot.py
 ```
 
-Restoring those tools requires the sibling `baodur-lab` and `characters`
-directories plus the private character configuration and voice data. Configure
+Restoring those tools requires the shared worker directory and its sibling
+`characters` directory, plus the private character configuration and voice data. Configure
 `labRoot` and `voicesRoot` in `%LOCALAPPDATA%\VoxStudio\voice_lab.json` as
 described in the [recovery guide](docs/RECOVERY.md). The desktop uses that
 external laboratory; the checked-in snapshot is its recovery source.
@@ -204,11 +255,9 @@ project data. `.gitignore` is set up to keep those out of source control.
 
 ## ElevenLabs Setup
 
-The first launch requires each user to enter their own ElevenLabs API key.
-Vox Studio does not ship with a shared or developer key. The supplied key is
-verified with ElevenLabs before it is saved. It is then stored only on that PC
-with Windows DPAPI, encrypted for the current Windows account, and is never
-copied into the repository or app bundle.
+To enable ElevenLabs on first launch, enter your own API key. Vox Studio verifies
+the key with ElevenLabs before saving it on that PC using Windows DPAPI, encrypted
+for the current Windows account.
 
 To replace a saved key later, open **Settings**, enter the new key, click
 **Save**, then use **Test Connection**.
@@ -242,15 +291,14 @@ Live Mic shows the detected delivery after each HQ phrase. **Hear Result** is
 armed automatically and plays the character phrase through the selected
 headphones.
 
-Carth adds a character-specific palette derived from his game dialogue: dry
-wry skepticism, guarded distrust, contained vulnerability, understated warmth,
-moral disapproval, and protective resolve. These refine his manner without
-replacing phrase-level pace, pitch, pauses, or intensity.
+Private delivery rules can add a palette of character-specific refinements.
+Juno's profile could cue a deadpan aside during a repair and a sharper delivery
+when a warning needs to cut through, while retaining the measured phrase-level
+pace, pitch, pauses and intensity.
 
-Live transcription uses Whisper Turbo on supported GPUs and supplies a local
-KOTOR vocabulary for character, place, and ship names. If Turbo cannot load,
-Vox Studio falls back to the smaller cached English recognizer. Entering the
-script line remains the most accurate option because it bypasses transcription.
+Live transcription uses Whisper Turbo on supported GPUs and can use a local
+vocabulary for project terms. If Turbo cannot load, Vox Studio falls back to the
+smaller cached English recognizer.
 
 Typing the line is optional. When present, it bypasses transcription for exact
 script wording. Saved results appear immediately under **Recent Takes**, where
@@ -344,22 +392,29 @@ The local service listens on `http://127.0.0.1:18990`. Each profile lives under:
 %LOCALAPPDATA%\VoxStudio\voxcpm_profiles\<voice_id>\
 ```
 
-`reference.wav` contains one clean identity reference for trained characters.
+`reference.wav` contains one clean identity reference for the character.
 The optional `lora\` folder contains the character adapter, `styles\` contains
 fallback delivery anchors, and `profile.json` records source coverage and
 inference settings.
 
-Prepare exact Carth or Bao-Dur dialogue/audio pairs from an installed game:
+Point the private profile spec in `voxcpm_profiles.json` at the clean source
+recordings and exact text. Build a reference-based profile by display name:
 
 ```powershell
 & "$env:LOCALAPPDATA\VoxStudio\engines\voxcpm2\.venv\Scripts\python.exe" `
-  tools\prepare_kotor_character_corpus.py `
-  --game-root "C:\Program Files (x86)\Steam\steamapps\common\swkotor" `
-  --character Carth --voiceover-token cart `
-  --output "$HOME\Documents\KotorMods\Voices\RvcDatasets\CarthExact"
+  tools\prepare_voxcpm_profiles.py --voice "Juno Hale"
+```
 
+Use the same identity reference across auditions to compare changes in delivery.
+
+For optional LoRA fine-tuning, register the audio and transcript in
+`voxcpm_finetune_sources.json`. Use a CSV or JSONL transcript with `file` and
+`text` fields, or supply a `dialogue_manifest.json`. For a source configured
+as `juno`:
+
+```powershell
 & "$env:LOCALAPPDATA\VoxStudio\engines\voxcpm2\.venv\Scripts\python.exe" `
-  tools\prepare_voxcpm_finetune.py --voice carth
+  tools\prepare_voxcpm_finetune.py --voice juno
 ```
 
 The generated manifest and training config stay under
@@ -370,7 +425,7 @@ from a local VoxCPM 2.0.3 source checkout:
 $voxCpmSource = "$env:LOCALAPPDATA\VoxStudio\engines\voxcpm2\source-2.0.3"
 & "$env:LOCALAPPDATA\VoxStudio\engines\voxcpm2\.venv\Scripts\python.exe" `
   "$voxCpmSource\scripts\train_voxcpm_finetune.py" `
-  --config_path "$env:LOCALAPPDATA\VoxStudio\voxcpm_training\carth\train_lora.yaml"
+  --config_path "$env:LOCALAPPDATA\VoxStudio\voxcpm_training\juno\train_lora.yaml"
 ```
 
 Then rebuild the profiles:
@@ -396,20 +451,12 @@ Dia and VoxCPM2 are used from their upstream projects and downloaded into local
 runtime folders. Generated reaction WAVs, licensed source recordings, manifests,
 and character adapters remain local and are not distributed by Vox Studio.
 
-Pass `--voice "Carth"` or `--voice "Bao-Dur"` to rebuild one profile. The
-builder installs a completed local adapter only when its training summary
+The builder installs a completed local adapter only when its training summary
 identifies the profile's current corpus. This prevents an older mixed or
 superseded dataset from silently changing the character voice.
-Licensed game audio, prepared manifests, and adapter weights remain local and
-are never included in the repository.
 
-`third_party\voxcpm_sidecar\pronunciations.json` contains local synthesis-only
-respellings for character and place names such as Carth, Atton, Bao-Dur, Kreia,
-Telos, Rodian, Nar Shaddaa, Pazaak, Sabacc, and Gamorreans. The saved script and
-take transcript keep their original spelling.
-
-The source tree contains the service and profile tooling, not model weights or
-licensed voice audio. Those remain local user data.
+Use the private `pronunciations.json` for synthesis-only respellings. The saved
+script and take transcript keep their original spelling.
 
 On a new Windows machine, install the isolated GPU runtime and model cache once:
 
@@ -509,28 +556,11 @@ Inspect a set of ONNX model contracts:
 
 ```powershell
 python tools\scripts\inspect_onnx_contract.py `
-  --generator C:\models\hero\generator.onnx `
-  --hubert C:\models\hero\hubert.onnx `
-  --f0 C:\models\hero\rmvpe.onnx `
-  --out C:\models\hero\graph_contract.json
+  --generator C:\models\rook\generator.onnx `
+  --hubert C:\models\rook\hubert.onnx `
+  --f0 C:\models\rook\rmvpe.onnx `
+  --out C:\models\rook\graph_contract.json
 ```
-
-Build a clean RVC dataset from KOTOR dialogue:
-
-```powershell
-python tools\scripts\build_kotor_rvc_dataset.py `
-  --source-root 'C:\Games\swkotor\streamwaves' `
-  --selection-dir 'C:\VoiceSelections\Carth' `
-  --output-dir 'C:\RvcDatasets\CarthConversational' `
-  --exclude-name-glob 'nm01aacart*.wav' `
-  --exclude-name-glob 'n_m1bncart*.wav'
-```
-
-KOTOR can store MP3 dialogue behind a misleading WAV header. The dataset tool
-detects and removes the game wrapper before decoding, writes mono PCM training
-audio, rejects noise-like output, and records a manifest beside the dataset.
-The exclusion globs above omit Carth's Endar Spire communicator lines so the
-model learns his conversational recording rather than the in-game radio effect.
 
 ## Development Notes
 
@@ -544,6 +574,10 @@ model learns his conversational recording rather than the in-game radio effect.
 
 ## License
 
-Project license is not finalized yet. Third-party notices live with their
-respective vendored metadata where present, and release packaging must include
-the required notices for dynamically linked LGPL components.
+Vox Studio is free software under the [GNU GPL v3.0 or later](LICENSE). Use it for any project, commercial
+games included; the audio, takes and profiles you make are yours. If you distribute a modified Vox Studio, its
+source must be released under the GPL too. Commercial licences for closed-source use are available from the
+copyright holder; see [LICENSING.md](LICENSING.md).
+
+The licence covers the software, not anyone's voice. Third-party notices are in [NOTICE.md](NOTICE.md), and the
+pretrained models keep their own licences ([models/licenses](models/licenses)).

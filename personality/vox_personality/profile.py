@@ -39,7 +39,7 @@ VOX_TO_MAP = {"neutral": "natural"}  # the voice-lab neutral/identity label is c
 TEXT_DELIVERIES = ("natural", "calm", "measured", "reflective", "warm", "wry", "guarded", "wounded",
                    "resolute", "urgent", "questioning", "sarcastic")
 # Recipe label -> native Vox take delivery (one of the 12) by meaning; features alone mislead for animated
-# speakers (Jolee's ordinary delivery is nearest to Vox's 'sarcastic' shape).
+# speakers (a dry character's ordinary delivery can sit nearest to Vox's 'sarcastic' shape).
 SEMANTIC_TAKE_DELIVERY = {
     "conversational": "natural", "storytelling": "natural", "emphatic": "natural",
     "warmth": "warm", "amused": "wry", "dry_wit": "wry",

@@ -1,10 +1,10 @@
 {
   "characters": {
-    "mira": {
-      "display": "Mira Vance",
+    "juno": {
+      "display": "Juno Hale",
       "game": "Sample project",
-      "corpus": "corpora/mira/corpus.jsonl",
-      "restored_dir": "corpora/mira/restored",
+      "corpus": "corpora/juno/corpus.jsonl",
+      "restored_dir": "corpora/juno/restored",
       "lab_maps": [],
       "vox_profiles": [],
       "delivery_profile": ""

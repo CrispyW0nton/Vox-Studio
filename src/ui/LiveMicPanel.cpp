@@ -15,11 +15,15 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -33,6 +37,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
@@ -46,7 +51,6 @@
 #include <memory>
 #include <span>
 #include <string>
-#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -66,6 +70,37 @@ template <typename TWidget, typename... TArgs>
     auto* widgetPointer = widget.get();
     layout.addWidget(widget.release());
     return widgetPointer;
+}
+
+[[nodiscard]] QStringList preferredVoiceNames() {
+    auto privateDirectory = qEnvironmentVariable("VOX_PRIVATE_DIR");
+    if (privateDirectory.isEmpty()) {
+        auto localAppData = qEnvironmentVariable("LOCALAPPDATA");
+        if (localAppData.isEmpty()) {
+            localAppData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+        }
+        if (localAppData.isEmpty()) {
+            return {};
+        }
+        privateDirectory = QDir{localAppData}.filePath(QStringLiteral("VoxStudio/private"));
+    }
+
+    QFile file{QDir{privateDirectory}.filePath(QStringLiteral("live_mic_voice_order.json"))};
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+
+    const auto configuredOrder = QJsonDocument::fromJson(file.readAll())
+                                     .object()
+                                     .value(QStringLiteral("preferred_names"))
+                                     .toArray();
+    QStringList names;
+    for (const auto& value : configuredOrder) {
+        if (value.isString()) {
+            names.append(value.toString());
+        }
+    }
+    return names;
 }
 
 [[nodiscard]] int defaultDeviceIndex(const std::vector<audio::AudioDeviceInfo>& devices) {
@@ -853,41 +888,46 @@ void LiveMicPanel::refreshVoices() {
         button->setChecked(false);
         button->setToolTip(QString{});
     }
-    if (!m_project.has_value()) {
-        m_voiceCombo->setEnabled(false);
-        m_cloudButton->setEnabled(false);
+    const auto updateVoiceControls = [this] {
+        const bool hasVoices = m_voiceCombo->count() > 0;
+        m_voiceCombo->setEnabled(hasVoices);
+        m_cloudButton->setEnabled(hasVoices);
+        if (m_modeCombo != nullptr && !m_capture.stats().running) {
+            const auto mode = m_modeCombo->currentText();
+            if (hasVoices && mode == QStringLiteral("Mic Check")) {
+                m_modeCombo->setCurrentText(QStringLiteral("Performance Mirror"));
+            } else if (!hasVoices && mode != QStringLiteral("Imported RVC")) {
+                m_modeCombo->setCurrentText(QStringLiteral("Mic Check"));
+            }
+        }
         updateVoiceHud();
+    };
+    if (!m_project.has_value()) {
+        updateVoiceControls();
         return;
     }
 
     auto voices = m_voiceRepository.listVoices(m_project->rootPath());
     if (!voices) {
-        m_voiceCombo->setEnabled(false);
-        m_cloudButton->setEnabled(false);
         setStatusText(QString::fromStdString(voices.error().message));
-        updateVoiceHud();
+        updateVoiceControls();
         return;
     }
 
     auto voiceRecords = std::move(voices).value();
     std::erase_if(voiceRecords,
                   [](const db::VoiceRecord& voice) { return voice.origin == "premade"; });
-    const auto priority = [](const db::VoiceRecord& voice) {
-        static constexpr std::array<std::string_view, 7> preferredNames{
-            "Kreia",    "Xaria - Ancient Dathomir Witch Prototype",
-            "Atton",    "Carth",
-            "Bao-Dur",  "Alan Watts",
-            "Carth HQ",
+    const auto preferredNames = preferredVoiceNames();
+    if (!preferredNames.isEmpty()) {
+        const auto priority = [&preferredNames](const db::VoiceRecord& voice) {
+            const auto index = preferredNames.indexOf(QString::fromStdString(voice.name));
+            return index < 0 ? preferredNames.size() : index;
         };
-        const auto found = std::ranges::find(preferredNames, std::string_view{voice.name});
-        return found == preferredNames.end()
-                   ? static_cast<int>(preferredNames.size())
-                   : static_cast<int>(std::distance(preferredNames.begin(), found));
-    };
-    std::stable_sort(voiceRecords.begin(), voiceRecords.end(),
-                     [&priority](const auto& left, const auto& right) {
-                         return priority(left) < priority(right);
-                     });
+        std::stable_sort(voiceRecords.begin(), voiceRecords.end(),
+                         [&priority](const auto& left, const auto& right) {
+                             return priority(left) < priority(right);
+                         });
+    }
 
     int voiceIndex = 0;
     for (const auto& voice : voiceRecords) {
@@ -906,17 +946,10 @@ void LiveMicPanel::refreshVoices() {
         }
         ++voiceIndex;
     }
-    const bool hasVoices = m_voiceCombo->count() > 0;
-    m_voiceCombo->setEnabled(hasVoices);
-    m_cloudButton->setEnabled(hasVoices);
-    if (hasVoices && m_modeCombo != nullptr &&
-        m_modeCombo->currentText() == QStringLiteral("Mic Check") && !m_capture.stats().running) {
-        m_modeCombo->setCurrentText(QStringLiteral("Performance Mirror"));
-    }
-    if (!hasVoices) {
+    if (voiceRecords.empty()) {
         setStatusText(QStringLiteral("Sync or clone a voice before a character performance."));
     }
-    updateVoiceHud();
+    updateVoiceControls();
 }
 
 void LiveMicPanel::refreshRvcModels() {

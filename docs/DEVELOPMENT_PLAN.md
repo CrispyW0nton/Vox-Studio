@@ -3,6 +3,11 @@
 > **An AI voice acting studio for indie game developers.**
 > Native Windows C++ desktop application. Clones character voices via ElevenLabs, displays scripts during recording, hot-switches voices to build full dialogue sequences, and converts your microphone performance into a cloned character's voice in real time using a local RVC engine.
 
+This roadmap records architecture and implementation targets. For the
+production workflow from authorized recordings and transcripts through
+profile building, take selection and mastering, see the
+[character voice workflow](../README.md#character-voice-workflow).
+
 ---
 
 ## Table of Contents
@@ -341,7 +346,7 @@ Every pass below has a fixed shape: **Goal → Result → Delivered → Verifica
 
 **Verification.**
 1. Voice list populates within 2s on connect.
-2. Drag 3 WAV samples (≥ 1 min total) of a public-domain voice → clone succeeds, new voice card appears.
+2. Drag 3 WAV samples (≥ 1 min total) of a voice you own or have written permission to clone → clone succeeds, new voice card appears.
 3. Click new voice → preview button plays the default ElevenLabs sample line in that voice.
 4. Edit voice description → persists round-trip.
 5. Delete voice → confirmation dialog → removed from cloud and local cache.

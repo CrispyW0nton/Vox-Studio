@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import json
 import math
 import re
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
-
-from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 from typing import Iterable, Mapping, Sequence
+
+from vox_sidecar_config import BUNDLE_DIR, private_dir, read_config
 
 
 @dataclass(frozen=True)
@@ -471,216 +471,62 @@ def detect_delivery(
     )
 
 
+def _matches_feature(bound: Mapping, features: Mapping[str, float]) -> bool:
+    value = _value(features, bound["name"], bound.get("default", 0.0))
+    return bound.get("minimum", -math.inf) <= value <= bound.get("maximum", math.inf)
+
+
+def _matches_delivery_condition(
+    condition: Mapping,
+    label: str,
+    features: Mapping[str, float],
+    text: str,
+) -> bool:
+    if "labels" in condition and label not in condition["labels"]:
+        return False
+    if label in condition.get("exclude_labels", ()):
+        return False
+    pattern = condition.get("pattern")
+    if pattern and not re.search(pattern, text):
+        return False
+    unless_pattern = condition.get("unless_pattern")
+    if unless_pattern and re.search(unless_pattern, text):
+        return False
+    return "any_features" not in condition or any(
+        _matches_feature(bound, features) for bound in condition["any_features"]
+    )
+
+
 def specialize_delivery(
     delivery_profile: str,
     reading: DeliveryReading,
     features: Mapping[str, float],
     transcript: str,
 ) -> DeliveryReading:
-    profile = delivery_profile.casefold()
-    lowered = re.sub(r"\s+", " ", transcript.casefold()).strip()
-    energy_slope = _value(features, "energy_slope_db", 0.0)
-    pause_ratio = _value(features, "pause_ratio", 0.08)
+    """Apply the first matching rule for the profile.
 
-    def specialized(label: str, instruction: str) -> DeliveryReading:
-        return DeliveryReading(
-            label=label,
-            instruction=instruction,
-            pace=reading.pace,
-            expressiveness=reading.expressiveness,
-            intensity=reading.intensity,
-        )
-
-    if profile == "wren":
-        if re.search(r"\boh,? now you have found a good one\b", lowered):
-            return specialized(
-                "warm",
-                (
-                    "Let a small, private delight enter as the scholar recognizes "
-                    "the child's curiosity. Keep it intimate and spontaneous, never "
-                    "announcer-like or theatrically avuncular."
-                ),
-            )
-        if re.search(r"\balmost certainly\b", lowered):
-            return specialized(
-                "warm",
-                (
-                    "Answer with gentle, matter-of-fact certainty. Give the child a "
-                    "real answer without grandeur, mystery-voice affect, or a knowing "
-                    "pause added for drama."
-                ),
-            )
-        if re.search(
-            r"(?:\blong before\b|\bwhen cities themselves were new\b|"
-            r"\bthere was uruk\b|\bgilgamesh\b)",
-            lowered,
+    Each rule's 'when' conditions are alternatives. Within a condition, all
+    supplied filters must match. Feature bounds in 'any_features' are alternatives.
+    """
+    if not delivery_profile:
+        return reading
+    rules_path = private_dir() / "delivery_rules.json"
+    if not rules_path.is_file():
+        rules_path = BUNDLE_DIR / rules_path.name
+    rules = read_config(rules_path).get(delivery_profile.casefold(), ())
+    text = re.sub(r"\s+", " ", transcript.casefold()).strip()
+    for rule in rules:
+        if any(
+            _matches_delivery_condition(condition, reading.label, features, text)
+            for condition in rule["when"]
         ):
-            return specialized(
-                "reflective",
-                (
-                    "Begin as one person speaking to one child, then let historical "
-                    "scale widen through breath and phrasing rather than volume. Keep "
-                    "the final proper name clean, grounded, and editorially decisive."
-                ),
+            return DeliveryReading(
+                label=rule["label"],
+                instruction=rule["instruction"],
+                pace=reading.pace,
+                expressiveness=reading.expressiveness,
+                intensity=reading.intensity,
             )
-        return reading
-
-    if profile == "charlie":
-        if "?" in transcript or re.search(
-            r"(?:\bwas he real\b|\bwhat happened\b|\bwhy\b|\bhow\b)",
-            lowered,
-        ):
-            return specialized(
-                "questioning",
-                (
-                    "Use quiet, unperformed curiosity: the thought forms just before "
-                    "the words. Preserve the performer's breath and hesitation while "
-                    "avoiding sing-song child acting, cartoon brightness, or a forced "
-                    "upward ending."
-                ),
-            )
-        if re.search(r"(?:\blook\b|\bwow\b|\buruk\b|\breal city\b)", lowered):
-            return specialized(
-                "warm",
-                (
-                    "Let wonder register as focused attention rather than excitement "
-                    "for its own sake. Keep the voice small, observant, and natural."
-                ),
-            )
-        return reading
-
-    if profile != "carth":
-        return reading
-
-    genuine_concern = bool(
-        re.search(
-            r"(?:\bwhat if\b|\bshouldn't free\b|\bshould not free\b|"
-            r"\bwant to get .+ back\b|\bhelp get .+ acquitted\b)",
-            lowered,
-        )
-    )
-    strong_wry_cue = bool(
-        re.search(
-            r"(?:\byeah,?\s+right\b|\b(?:oh|well),?\s+great\b|"
-            r"\bwonderful\b|\bpopularity contest\b|\bdo we really have "
-            r"another choice\b|\bsort of funny\b|\bor did you miss that\b|"
-            r"\bjust let .+ suffer,?\s+right\b|\bi'm sure you are\b|"
-            r"\bstupidity and ignorance will never go out of style\b)",
-            lowered,
-        )
-    )
-    wry_cue = strong_wry_cue or (
-        reading.label == "sarcastic" and not genuine_concern
-    )
-    if wry_cue:
-        return specialized(
-            "wry",
-            (
-                "Use dry skepticism and restrained exasperation. Keep the irony "
-                "morally pointed rather than playful, smug, or broadly comic."
-            ),
-        )
-
-    wounded_cue = bool(
-        re.search(
-            r"(?:\bmy wife\b|\bmy family\b|\bmy son\b|\byour mother\b|"
-            r"\bmy home ?world\b|\bi failed you\b|\bi have to confess\b|"
-            r"\bthe pain\b|\bheld her while\b|\bdidn't abandon you\b)",
-            lowered,
-        )
-    )
-    if wounded_cue and (energy_slope <= 2.0 or pause_ratio >= 0.10):
-        return specialized(
-            "wounded",
-            (
-                "Keep the hurt contained and personal. Preserve hesitations and "
-                "vulnerability without turning grief into shouting or melodrama."
-            ),
-        )
-
-    warm_cue = bool(
-        re.search(
-            r"(?:\bi'm proud of you\b|\bi am proud of you\b|\bi'm glad\b|"
-            r"\bgood to see you\b|\bbest of luck\b|\bthank you\b|"
-            r"\byou're alive\b|\byou are alive\b|\bthings are looking up\b)",
-            lowered,
-        )
-    )
-    if warm_cue:
-        return specialized(
-            "warm",
-            (
-                "Use earnest, understated warmth and relief. Keep it grounded and "
-                "sincere rather than sentimental or overly bright."
-            ),
-        )
-
-    guarded_cue = bool(
-        re.search(
-            r"(?:\bwouldn't trust\b|\bdo not trust\b|\bdon't trust\b|"
-            r"\bbetray you\b|\bbetrayed us\b|\bthis could be a trap\b|"
-            r"\bwatch yourself\b|\bcareful\b|\bevasion\b|\bhiding\b|"
-            r"\bexpect some answers\b|\bdon't believe\b|\bdoesn't believe\b)",
-            lowered,
-        )
-    )
-    if guarded_cue and reading.label != "urgent":
-        return specialized(
-            "guarded",
-            (
-                "Use guarded suspicion and clipped restraint. Let distrust sit "
-                "under the words without adding anger or theatrical menace."
-            ),
-        )
-
-    disapproval_cue = bool(
-        re.search(
-            r"(?:\bdon't approve\b|\bdo not approve\b|\bshouldn't have\b|"
-            r"\bshould not have\b|\bthis isn't right\b|\bthis is not right\b|"
-            r"\bdoesn't deserve\b|\bdoes not deserve\b|"
-            r"\bcan't believe you're\b|\bcannot believe you are\b|"
-            r"\btwisted .+ credits\b|\btaking contracts to kill\b)",
-            lowered,
-        )
-    )
-    if disapproval_cue:
-        return specialized(
-            "disapproving",
-            (
-                "Use firm moral disapproval with controlled frustration. Keep the "
-                "judgment earnest and protective rather than self-righteous."
-            ),
-        )
-
-    resolve_cue = bool(
-        re.search(
-            r"(?:\bwe have to\b|\bwe need to\b|\byou have to\b|"
-            r"\bwe must\b|\bi swear\b|\bprotect\b|\brescue\b|\bsave\b|"
-            r"\bdestroy the\b|\bstop them\b|\blet's move\b|\blet us move\b)",
-            lowered,
-        )
-    )
-    if resolve_cue and reading.label in {"neutral", "emphatic", "urgent", "measured"}:
-        return specialized(
-            "resolute",
-            (
-                "Use steady protective resolve and military focus. Preserve the "
-                "performer's intensity without making the line agitated."
-            ),
-        )
-
-    if reading.label == "reflective":
-        return reading
-
-    if reading.label == "sarcastic" and genuine_concern:
-        return specialized(
-            "guarded",
-            (
-                "Use cautious, guarded concern. Preserve the performer's doubt "
-                "without turning the question into sarcasm or accusation."
-            ),
-        )
-
     return reading
 
 
@@ -763,9 +609,10 @@ def delivery_distance(
 
 
 def load_pronunciations(path: Path) -> tuple[PronunciationEntry, ...]:
-    if not path.exists():
-        return ()
-    document = json.loads(path.read_text(encoding="utf-8"))
+    return _pronunciation_entries(read_config(path))
+
+
+def _pronunciation_entries(document: Mapping) -> tuple[PronunciationEntry, ...]:
     entries: list[PronunciationEntry] = []
     for value in document.get("entries", []):
         term = str(value.get("term", "")).strip()
@@ -780,6 +627,31 @@ def load_pronunciations(path: Path) -> tuple[PronunciationEntry, ...]:
         guide = str(value.get("guide", "")).strip()
         entries.append(PronunciationEntry(term, spoken, aliases, guide))
     return tuple(entries)
+
+
+def load_sidecar_pronunciations() -> tuple[tuple[PronunciationEntry, ...], tuple[str, ...]]:
+    private = read_config(private_dir() / "pronunciations.json")
+    bundled = read_config(BUNDLE_DIR / "pronunciations.json")
+    private_entries = {
+        entry.term.casefold(): entry for entry in _pronunciation_entries(private)
+    }
+    private_spellings = {
+        spelling.casefold()
+        for entry in private_entries.values()
+        for spelling in (entry.term, *entry.aliases)
+    }
+    entries = list(private_entries.values())
+    for entry in _pronunciation_entries(bundled):
+        if entry.term.casefold() not in private_spellings:
+            aliases = tuple(
+                alias for alias in entry.aliases if alias.casefold() not in private_spellings
+            )
+            entries.append(replace(entry, aliases=aliases))
+    context = (
+        *private.get("transcription_hotwords", ()),
+        *bundled.get("transcription_hotwords", ()),
+    )
+    return tuple(entries), context
 
 
 def build_transcription_hotwords(

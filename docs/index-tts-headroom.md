@@ -1,5 +1,8 @@
 # IndexTTS output headroom
 
+Use this control when preparing an [IndexTTS audition](NARRATION_AUDITIONS.md)
+for listening, take selection and mastering.
+
 The inspected IndexTTS-2.5 configuration hard-clamps its final vocoder
 convolution, then converts the resulting waveform to bounded int16 PCM.
 A loud waveform can lose peaks before the later float WAV exists. Lowering

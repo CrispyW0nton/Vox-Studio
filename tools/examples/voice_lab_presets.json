@@ -1,0 +1,25 @@
+{
+  "presets": [
+    {
+      "slug": "juno",
+      "step": 400,
+      "mode": "idref_instr",
+      "cfg": 1.5,
+      "notes": "Example recipe. Review the rendered delivery before use."
+    },
+    {
+      "slug": "rook",
+      "step": 800,
+      "mode": "ref_prompt",
+      "cfg": 2.0,
+      "notes": "Example recipe. Review the rendered delivery before use."
+    },
+    {
+      "slug": "sela",
+      "step": 400,
+      "mode": "idref_instr",
+      "cfg": 1.5,
+      "notes": "Example recipe. Review the rendered delivery before use."
+    }
+  ]
+}

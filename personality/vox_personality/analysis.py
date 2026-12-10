@@ -3,10 +3,10 @@
 Stage 1 (delivery) runs in the VoxCPM sidecar venv:
   tools/prepare_voxcpm_profiles.py  load_mono + style_features (the features Vox stores on style anchors)
   third_party/voxcpm_sidecar/vox_delivery.py  detect_delivery against the character's OWN clips as baseline,
-      then specialize_delivery (per-character rules such as 'carth')
+      then specialize_delivery (per-character rules from delivery_rules.json)
   plus the absolute register (librosa.yin f0 Hz percentiles) that Vox's features normalise away.
 Stage 2 (emotion, optional) runs in the character-lab eval venv:
-  tools/character_lab/baodur-lab/eval/metric_emotion.py (emotion2vec+ base, offline): 9-way probabilities and
+  tools/character_lab/lab/eval/metric_emotion.py (emotion2vec+ base, offline): 9-way probabilities and
   the 768-d embedding. The classes are descriptive; emotion2vec+ was trained on everyday speech.
 Both passes are resumable: rows already present are kept.
 """

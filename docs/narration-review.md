@@ -6,13 +6,20 @@ The report contains approximate word and sentence timing, local eight-word pacin
 
 ASR punctuation and boundaries can be wrong. Never cut audio at those timestamps without checking the waveform and listening. Pitch analysis abstains when it lacks voiced evidence; abstention does not mean statement endings passed. A rising contour may also be natural. Every candidate still needs listening review for likeness, clarity, emotion and rhythm.
 
-For Nullstar's current feedback, retain the accepted voice profile and opening. Test a short, direct paragraph before replacing long chapters. Record text changes separately from delivery or engine changes. Do not hide stretched syllables with a faster playback rate, insert a fixed pause after every sentence, or flatten the entire pitch contour. Preserve clean masters and rejected auditions.
+When revising a narration, retain the accepted voice profile and opening.
+Test a short, direct paragraph before replacing long chapters. Record text
+changes separately from delivery or engine changes. Address stretched
+syllables, mechanical gaps and flattened pitch in the performance. Preserve
+clean masters and rejected auditions.
 
 This is a standalone review utility, not a live synthesis-engine modification or proof that Vox's prosody is fixed.
 
 ## Thought-sized takes and coherent joins
 
-Nullstar's latest requested test is roughly two connected sentences per generation, each ending on a completed thought. About 25–40 words is a starting experiment, not a universal rule or a measured optimum. Keep a joined passage script alongside the individual takes so the next opening follows the previous idea; avoid a succession of unrelated announcements or repeated introductions.
+For a first audition, try roughly two connected sentences per generation,
+about 25–40 words, and end each take on a completed thought. Keep a joined
+passage script alongside the individual takes so each opening follows the
+previous idea.
 
 Generate each take through the existing qualified Vox route with the same identity and settings. Review its ending and the next opening together. Use `tools/assemble_narration_chunks.py PLAN.json --output NEW_DIRECTORY` to join native masters using explicit per-boundary pauses. The plan contains `profileId` and `chunks`, each with `path`, `sha256`, `text`, and `pauseAfterSeconds`. Set the last pause to zero. The current short-paragraph character and word limits still apply.
 
