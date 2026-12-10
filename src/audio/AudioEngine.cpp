@@ -136,10 +136,9 @@ constexpr float kMaxPitchFactor = 4.0F;
 
 class AudioEngine::Impl final {
 public:
-    Impl() {
-        const auto initialized = initializeDevice(-1);
-        (void)initialized;
-    }
+    // The output stream opens on first playback, not at construction: every panel owns an engine, and five idle
+    // low-latency streams running from start-up kept the Windows audio stack (and virtual mic devices) busy.
+    Impl() = default;
 
     ~Impl() {
         uninitializeDevice();
@@ -152,11 +151,14 @@ public:
 
     [[nodiscard]] core::Expected<bool> queuePcm(const PcmAudioBuffer& audio) {
         std::lock_guard lock{m_controlMutex};
-        if (!m_initialized) {
-            return audioEngineError("Unable to initialize the audio output device.");
-        }
         if (audio.empty()) {
             return audioEngineError("Cannot play an empty audio buffer.");
+        }
+        if (!m_initialized) {
+            auto opened = initializeDevice(m_outputDeviceIndex);
+            if (!opened) {
+                return opened.error();
+            }
         }
 
         auto stereo = stereoCopy(applyOutputFx(audio, m_fxSettings));
@@ -199,6 +201,10 @@ public:
 
     [[nodiscard]] core::Expected<bool> setOutputDeviceIndex(const int outputDeviceIndex) {
         std::lock_guard lock{m_controlMutex};
+        if (!m_initialized) {  // remembered; the stream opens on this device when something plays
+            m_outputDeviceIndex = outputDeviceIndex;
+            return true;
+        }
         return initializeDevice(outputDeviceIndex);
     }
 
