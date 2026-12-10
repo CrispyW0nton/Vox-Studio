@@ -1,0 +1,19 @@
+{
+  "slug": "rook",
+  "display_name": "Rook Varen",
+  "speaker": "rook",
+  "description": "A gruff veteran pilot.",
+  "pronouns": "he/him/his",
+  "pronoun_possessive": "his",
+  "lab": "example-data/rook",
+  "source_audio": "example-data/rook/source",
+  "exact_manifest": "example-data/rook/transcripts.json",
+  "asr_prompt": "Rook Varen, Harrow Station",
+  "address_term": "Cadet",
+  "seedvc": {
+    "f0": {
+      "fmin": 60,
+      "fmax": 380
+    }
+  }
+}

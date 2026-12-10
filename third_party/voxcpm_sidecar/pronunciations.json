@@ -1,0 +1,63 @@
+{
+  "entries": [
+    {
+      "term": "Harrow Station",
+      "spoken": "Hah-row Station",
+      "aliases": [
+        "Haro Station",
+        "Harrowe Station"
+      ]
+    },
+    {
+      "term": "Juno Hale",
+      "spoken": "Joo-no Hail",
+      "aliases": [
+        "Juneau Hale"
+      ]
+    },
+    {
+      "term": "Rook Varen",
+      "spoken": "Rook Vair-en",
+      "aliases": [
+        "Rook Varin"
+      ]
+    },
+    {
+      "term": "Sela Quorin",
+      "spoken": "Say-lah Kor-in",
+      "aliases": [
+        "Sela Korin"
+      ]
+    },
+    {
+      "term": "Ostra",
+      "spoken": "OSS-truh",
+      "aliases": [
+        "Ostrah"
+      ]
+    },
+    {
+      "term": "Cairnfall",
+      "spoken": "Kairn fall",
+      "guide": "KAIRN-fall",
+      "aliases": [
+        "Cairn Fall"
+      ]
+    },
+    {
+      "term": "Beacon Run",
+      "spoken": "Bee-con Run",
+      "guide": "BEE-con run"
+    },
+    {
+      "term": "Fennari",
+      "spoken": "feh-NAH-ree",
+      "guide": "feh-NAH-ree"
+    },
+    {
+      "term": "Fennaris",
+      "spoken": "feh-NAH-reez",
+      "guide": "feh-NAH-reez"
+    }
+  ]
+}

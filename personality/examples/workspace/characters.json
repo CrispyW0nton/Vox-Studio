@@ -1,0 +1,14 @@
+{
+  "characters": {
+    "juno": {
+      "display": "Juno Hale",
+      "game": "Sample project",
+      "corpus": "corpora/juno/corpus.jsonl",
+      "restored_dir": "corpora/juno/restored",
+      "lab_maps": [],
+      "vox_profiles": [],
+      "delivery_profile": ""
+    }
+  },
+  "_help": "Paths are absolute or relative to this folder. Use 'manifests': [folder, ...] instead of 'corpus' for dialogue_manifest.json sources. Only profile voices you own or have permission to use."
+}

@@ -1,0 +1,12 @@
+{
+  "slug": "sela",
+  "display_name": "Sela Quorin",
+  "speaker": "sela",
+  "description": "An aged, calm mystic with a low contralto.",
+  "pronouns": "she/her/her",
+  "pronoun_possessive": "her",
+  "lab": "example-data/sela",
+  "source_audio": "example-data/sela/source",
+  "exact_manifest": "example-data/sela/transcripts.json",
+  "asr_prompt": "Sela Quorin, Harrow Station"
+}

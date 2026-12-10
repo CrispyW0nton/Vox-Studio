@@ -1,0 +1,17 @@
+{
+  "name": "vox-studio-mcp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Local MCP server that lets Claude, Codex or any MCP client render Vox Studio character takes offline.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "qualify": "node qualify.mjs",
+    "catalog": "node client.mjs catalog"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "zod": "4.4.3"
+  }
+}

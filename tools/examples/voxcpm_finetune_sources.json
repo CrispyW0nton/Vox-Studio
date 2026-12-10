@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "juno": {
+      "name": "Juno Hale",
+      "audio_root": "audio/juno",
+      "transcript": "transcripts/juno.csv"
+    },
+    "rook": {
+      "name": "Rook Varen",
+      "audio_root": "audio/rook",
+      "transcript": "transcripts/rook.jsonl"
+    },
+    "sela": {
+      "name": "Sela Quorin",
+      "audio_root": "audio/sela",
+      "transcript": "transcripts/sela.csv"
+    }
+  }
+}

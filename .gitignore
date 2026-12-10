@@ -1,0 +1,63 @@
+# Build output
+build/
+b/
+out/
+.vs/
+.vscode/
+CMakeUserPresets.json
+
+# vcpkg local state
+vcpkg_installed/
+.vcpkg/
+
+# Runtime output
+logs/
+*.log
+
+# Python cache output
+__pycache__/
+*.py[cod]
+
+# User/project data
+*.vox/
+/secrets/
+.env
+.env.*
+
+# Voice, model, and signing material must never enter git.
+*.pth
+*.onnx
+*.pt
+*.ckpt
+*.safetensors
+*.index
+*.pfx
+*.pvk
+*.snk
+*.key
+*.pem
+*.crt
+*.cer
+
+# OS/editor noise
+Thumbs.db
+Desktop.ini
+*.user
+*.suo
+
+.pytest_cache/
+.venv-tests/
+# Private character data is restored separately from the source-only toolkit.
+/tools/character_lab/characters/*.json
+!/tools/character_lab/characters/*.example.json
+/tools/character_lab/**/corpus.jsonl
+
+# MCP server installs and per-machine qualification output
+integrations/mcp/node_modules/
+integrations/mcp/runtime-lock.json
+integrations/mcp/catalog.json
+# Model release staging
+models/downloads/
+
+# Private character configs and tools (keep out of the public repo; normally in %LOCALAPPDATA%\VoxStudio\private)
+/private/

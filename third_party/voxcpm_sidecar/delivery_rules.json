@@ -1,0 +1,137 @@
+{
+  "sela": [
+    {
+      "label": "warm",
+      "instruction": "Let a small, private delight enter as she recognizes a promising discovery. Keep it quiet and spontaneous.",
+      "when": [
+        {
+          "pattern": "\\bnow that is a good find\\b"
+        }
+      ]
+    },
+    {
+      "label": "reflective",
+      "instruction": "Speak to one listener. Let the scale of the memory widen through phrasing, and keep the final place name clear.",
+      "when": [
+        {
+          "pattern": "\\bbefore the first beacon\\b"
+        }
+      ]
+    }
+  ],
+  "juno": [
+    {
+      "label": "questioning",
+      "instruction": "Use quiet curiosity. Let the thought form just before the words, without a forced upward ending.",
+      "when": [
+        {
+          "pattern": "\\?|\\bhow did that happen\\b"
+        }
+      ]
+    },
+    {
+      "label": "warm",
+      "instruction": "Let surprise register as focused attention. Keep the voice observant and natural.",
+      "when": [
+        {
+          "pattern": "\\blook at the lights\\b"
+        }
+      ]
+    }
+  ],
+  "rook": [
+    {
+      "label": "wry",
+      "instruction": "Use dry skepticism and restrained exasperation. Keep the irony pointed rather than playful.",
+      "when": [
+        {
+          "pattern": "\\bwonderful\\b"
+        },
+        {
+          "labels": [
+            "sarcastic"
+          ],
+          "unless_pattern": "\\bwhat if\\b"
+        }
+      ]
+    },
+    {
+      "label": "guarded",
+      "instruction": "Use cautious, guarded concern without turning the question into sarcasm.",
+      "when": [
+        {
+          "pattern": "\\bwhat if\\b",
+          "labels": [
+            "sarcastic"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "guarded",
+      "instruction": "Use guarded suspicion and clipped restraint.",
+      "when": [
+        {
+          "pattern": "\\bevasion\\b",
+          "exclude_labels": [
+            "urgent"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "wounded",
+      "instruction": "Keep the hurt contained and personal.",
+      "when": [
+        {
+          "pattern": "\\bmy family\\b",
+          "any_features": [
+            {
+              "name": "energy_slope_db",
+              "maximum": 2.0,
+              "default": 0.0
+            },
+            {
+              "name": "pause_ratio",
+              "minimum": 0.1,
+              "default": 0.08
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "warm",
+      "instruction": "Use understated warmth and relief.",
+      "when": [
+        {
+          "pattern": "\\bi'm proud of you\\b"
+        }
+      ]
+    },
+    {
+      "label": "disapproving",
+      "instruction": "Use firm disapproval with controlled frustration.",
+      "when": [
+        {
+          "pattern": "\\bthis isn't right\\b"
+        }
+      ]
+    },
+    {
+      "label": "resolute",
+      "instruction": "Use steady resolve. Keep the delivery grounded.",
+      "when": [
+        {
+          "pattern": "\\bwe have to\\b",
+          "labels": [
+            "neutral",
+            "emphatic",
+            "urgent",
+            "measured"
+          ]
+        }
+      ]
+    }
+  ]
+}
