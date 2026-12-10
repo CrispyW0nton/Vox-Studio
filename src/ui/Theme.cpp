@@ -74,7 +74,8 @@ QPushButton[variant="primary"]:disabled { background: #2a2f45; color: #7d86a3; }
 QPushButton[variant="ghost"] { background: transparent; border-color: transparent; color: @dim; }
 QPushButton[variant="ghost"]:hover { background: @hover; color: @text; }
 QPushButton[variant="action"] {
-  text-align: left; padding: 14px 16px; border-radius: 14px; background: @surface; font-size: 10.5pt; font-weight: 600;
+  text-align: left; padding: 0px; min-height: 76px; border-radius: 14px; background: @surface; font-size: 10.5pt;
+  font-weight: 600;
 }
 QPushButton[variant="action"]:hover { border-color: @violet; background: #171f35; }
 QPushButton[deliveryTag="true"] { min-height: 28px; padding: 3px 10px; border-radius: 14px; }

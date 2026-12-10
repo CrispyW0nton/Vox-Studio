@@ -69,8 +69,9 @@ QPushButton* actionCard(theme::Glyph glyph, const QString& title, const QString&
     auto* button = new QPushButton(parent);
     button->setProperty("variant", QStringLiteral("action"));
     button->setCursor(Qt::PointingHandCursor);
-    button->setMinimumHeight(96);
-    button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    // Height comes from the theme (QPushButton[variant="action"] min-height): a stylesheet min-height replaces
+    // setMinimumHeight() when the style is applied, and the layout inside a button does not feed its size hint.
+    button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     auto* layout = new QHBoxLayout(button);
     layout->setContentsMargins(16, 14, 16, 14);
     layout->setSpacing(14);
