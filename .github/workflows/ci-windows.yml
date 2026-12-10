@@ -98,6 +98,22 @@ jobs:
         shell: pwsh
         run: ./tools/check_no_secrets.ps1 -AdditionalPaths C:\_b\voxstudio\r\Release
 
+      - name: Bundle Qt runtime with the Release build
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $deploy = Get-ChildItem C:\_b\voxstudio\r\vcpkg_installed -Recurse -Filter windeployqt*.exe | Select-Object -First 1
+          & $deploy.FullName --release --no-translations --no-compiler-runtime C:\_b\voxstudio\r\Release\VoxStudio.exe
+
+      - name: Upload Release build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxStudio-windows-x64
+          path: |
+            C:\_b\voxstudio\r\Release\
+            !C:\_b\voxstudio\r\Release\**\*.pdb
+          retention-days: 14
+
       - name: Test Release
         shell: pwsh
         run: ctest --preset windows-msvc-release
